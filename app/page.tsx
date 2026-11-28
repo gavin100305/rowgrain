@@ -9,7 +9,7 @@ export default function Home() {
       </header>
 
       <section className="max-w-2xl pt-20 sm:pt-32">
-        <h1 className="text-5xl leading-[1.04] sm:text-7xl">
+        <h1 className="text-[clamp(2.5rem,6vw,4.5rem)] leading-[1.08]">
           Know your data before you train.
         </h1>
         <p className="mt-6 max-w-md text-base leading-7 text-muted-foreground sm:text-lg">
