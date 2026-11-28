@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { DM_Sans, Fahkwang } from "next/font/google";
+import { DM_Sans, Instrument_Serif } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import "./globals.css";
 
-const heading = Fahkwang({ weight: "300", subsets: ["latin"], variable: "--font-heading" });
+const heading = Instrument_Serif({ weight: "400", subsets: ["latin"], variable: "--font-heading" });
 const body = DM_Sans({ subsets: ["latin"], variable: "--font-body" });
 
 export const metadata: Metadata = {

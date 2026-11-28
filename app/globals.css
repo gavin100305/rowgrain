@@ -67,7 +67,7 @@
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
   --font-sans: var(--font-body), system-ui, sans-serif;
-  --font-display: var(--font-heading), system-ui, sans-serif;
+  --font-display: var(--font-heading), Georgia, serif;
 }
 
 @layer base {
@@ -80,9 +80,9 @@
   }
 
   :is(h1, h2, h3) {
-    font-family: var(--font-heading), system-ui, sans-serif;
-    font-weight: 300;
-    letter-spacing: -0.035em;
+    font-family: var(--font-heading), Georgia, serif;
+    font-weight: 400;
+    letter-spacing: -0.018em;
     text-wrap: balance;
   }
 
