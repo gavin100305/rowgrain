@@ -2,7 +2,7 @@ import { ThemeSwitch } from "./theme-switch";
 
 export default function Home() {
   return (
-    <div className="landing-contours">
+    <div className="landing-speckle">
       <main className="relative mx-auto max-w-5xl px-6 pb-20 sm:px-12">
         <header className="flex items-center justify-between gap-4 border-b border-border py-5">
           <span className="font-semibold">CSV EDA</span>
