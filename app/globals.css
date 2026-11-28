@@ -73,7 +73,7 @@
 @layer base {
   body {
     min-height: 100dvh;
-    background: var(--background);
+    background-color: var(--background);
     color: var(--foreground);
     font-family: var(--font-body), system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
@@ -90,51 +90,4 @@
     outline: 2px solid var(--ring);
     outline-offset: 4px;
   }
-}
-
-@layer components {
-  .landing-speckle {
-    position: relative;
-    isolation: isolate;
-    min-height: 100dvh;
-    overflow: clip;
-  }
-
-  /* Offset clusters form a continuous paper texture across the page. */
-  .landing-speckle::before {
-    --mark: rgb(143 68 45 / 20%);
-    --accent-mark: rgb(184 50 25 / 26%);
-    content: "";
-    position: absolute;
-    z-index: -1;
-    pointer-events: none;
-    inset: 0;
-    background-image:
-      radial-gradient(circle at 7% 12%, var(--mark) 0 1px, transparent 1.7px),
-      radial-gradient(circle at 11% 16%, var(--accent-mark) 0 1.4px, transparent 2px),
-      radial-gradient(circle at 17% 9%, var(--mark) 0 0.8px, transparent 1.6px),
-      radial-gradient(circle at 26% 36%, var(--mark) 0 1.25px, transparent 2px),
-      radial-gradient(circle at 31% 32%, var(--accent-mark) 0 1.1px, transparent 1.8px),
-      radial-gradient(circle at 38% 48%, var(--mark) 0 0.8px, transparent 1.6px),
-      radial-gradient(circle at 52% 19%, var(--mark) 0 1px, transparent 1.7px),
-      radial-gradient(circle at 57% 15%, var(--accent-mark) 0 1.5px, transparent 2.2px),
-      radial-gradient(circle at 60% 24%, var(--mark) 0 0.8px, transparent 1.6px),
-      radial-gradient(circle at 68% 62%, var(--mark) 0 1.2px, transparent 2px),
-      radial-gradient(circle at 72% 68%, var(--accent-mark) 0 1.4px, transparent 2.1px),
-      radial-gradient(circle at 80% 57%, var(--mark) 0 0.8px, transparent 1.6px),
-      radial-gradient(circle at 91% 33%, var(--mark) 0 1.1px, transparent 1.8px),
-      radial-gradient(circle at 86% 28%, var(--accent-mark) 0 1px, transparent 1.7px),
-      radial-gradient(circle at 96% 77%, var(--mark) 0 1.2px, transparent 2px),
-      radial-gradient(circle at 8% 76%, var(--accent-mark) 0 1.1px, transparent 1.8px),
-      radial-gradient(circle at 13% 80%, var(--mark) 0 0.8px, transparent 1.6px),
-      radial-gradient(circle at 44% 89%, var(--mark) 0 1.25px, transparent 2px),
-      radial-gradient(circle at 49% 84%, var(--accent-mark) 0 1px, transparent 1.7px);
-    background-size: 31rem 27rem;
-  }
-
-  .dark .landing-speckle::before {
-    --mark: rgb(255 204 176 / 20%);
-    --accent-mark: rgb(255 116 79 / 32%);
-  }
-
 }
