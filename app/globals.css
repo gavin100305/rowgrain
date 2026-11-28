@@ -91,3 +91,44 @@
     outline-offset: 4px;
   }
 }
+
+@layer components {
+  .landing-contours {
+    position: relative;
+    isolation: isolate;
+    min-height: 100dvh;
+    overflow: clip;
+  }
+
+  .landing-contours::before {
+    --contour-ink: rgb(144 61 33 / 18%);
+    content: "";
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+    inset-block-start: -5rem;
+    inset-inline-end: -10rem;
+    width: clamp(31rem, 74vw, 78rem);
+    aspect-ratio: 1.15;
+    transform: rotate(-23deg);
+    background: repeating-radial-gradient(
+      ellipse 60% 38% at 61% 47%,
+      transparent 0 10px,
+      var(--contour-ink) 10.5px 11.5px,
+      transparent 12px 16px
+    );
+    mask-image: radial-gradient(ellipse 56% 54% at 61% 47%, #000 24%, transparent 91%);
+  }
+
+  .dark .landing-contours::before {
+    --contour-ink: rgb(255 149 103 / 21%);
+  }
+
+  @media (width < 40rem) {
+    .landing-contours::before {
+      inset-block-start: 12rem;
+      inset-inline-end: -17rem;
+      opacity: 0.55;
+    }
+  }
+}
