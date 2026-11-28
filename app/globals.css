@@ -1,1 +1,93 @@
 @import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Light mode — semantic color tokens */
+:root {
+  color-scheme: light;
+  --background: #f8f4eb;
+  --foreground: #211c18;
+  --card: #fffcf6;
+  --card-foreground: var(--foreground);
+  --secondary: #f0e8db;
+  --muted-foreground: #655a50;
+  --border: #ded4c5;
+  --primary: #b83219;
+  --primary-hover: #982711;
+  --primary-foreground: #fff9f3;
+  --ring: #b83219;
+
+  /* Distinct series for Bklit charts */
+  --chart-1: #c23c22;
+  --chart-2: #067764;
+  --chart-3: #7451b4;
+  --chart-4: #8a6100;
+  --chart-5: #af326d;
+  --chart-line-primary: var(--chart-1);
+  --chart-line-secondary: var(--chart-2);
+}
+
+/* Dark mode — semantic color tokens */
+.dark {
+  color-scheme: dark;
+  --background: #141413;
+  --foreground: #f5eee4;
+  --card: #1e1d1b;
+  --secondary: #2a2723;
+  --muted-foreground: #b8ac9f;
+  --border: #3a352e;
+  --primary: #ff744f;
+  --primary-hover: #ff916f;
+  --primary-foreground: #27110a;
+  --ring: #ff744f;
+
+  --chart-1: #ff744f;
+  --chart-2: #45d5ae;
+  --chart-3: #bc9bff;
+  --chart-4: #f4bd53;
+  --chart-5: #ff89bb;
+}
+
+/* Tailwind v4 semantic aliases */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-secondary: var(--secondary);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --font-sans: var(--font-body), system-ui, sans-serif;
+  --font-display: var(--font-heading), system-ui, sans-serif;
+}
+
+@layer base {
+  body {
+    min-height: 100dvh;
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-body), system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :is(h1, h2, h3) {
+    font-family: var(--font-heading), system-ui, sans-serif;
+    font-weight: 300;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 4px;
+  }
+}
