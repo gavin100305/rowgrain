@@ -1,3 +1,4 @@
+import { CsvWorkspace } from "./csv/csv-workspace";
 import { PixelBand } from "./pixel-band";
 import { ThemeSwitch } from "./theme-switch";
 
@@ -16,17 +17,10 @@ export default function Home() {
             Know your data before you train.
           </h1>
           <p className="mt-6 max-w-md text-base leading-7 text-muted-foreground sm:text-lg">
-            A workspace for exploring CSVs, checking data quality, and building charts.
+            Open a CSV to see its dimensions and inspect the first rows.
           </p>
-          <div aria-hidden="true" className="mt-9 flex gap-1.5">
-            <span className="h-1 w-9 rounded-full bg-chart-1" />
-            <span className="h-1 w-9 rounded-full bg-chart-2" />
-            <span className="h-1 w-9 rounded-full bg-chart-3" />
-            <span className="h-1 w-9 rounded-full bg-chart-4" />
-            <span className="h-1 w-9 rounded-full bg-chart-5" />
-          </div>
-          <p className="mt-6 text-sm text-muted-foreground">Theme preview · Dataset analysis is coming next.</p>
         </section>
+        <CsvWorkspace />
       </main>
     </div>
   );
