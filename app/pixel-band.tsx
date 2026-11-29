@@ -8,8 +8,8 @@ const palette = {
 };
 
 const trailInks = {
-  light: [palette.light[2], palette.light[0], palette.light[1], "233, 144, 94"],
-  dark: [palette.dark[2], palette.dark[1], palette.dark[0], "255, 177, 116"],
+  light: ["174, 72, 111", "206, 65, 39", "235, 105, 52", "245, 130, 60"],
+  dark: ["223, 112, 149", "252, 99, 64", "255, 148, 87", "255, 197, 130"],
 };
 
 export function PixelBand() {
@@ -100,7 +100,7 @@ export function PixelBand() {
         const charge = cell.energy + Math.sin(phase) * (idle ? .13 : .035);
         if (charge < .22) continue;
         const color = trailInks[dark ? "dark" : "light"][charge >= .88 ? 3 : charge >= .64 ? 2 : charge >= .42 ? 1 : 0];
-        const alpha = Math.min(.97, .28 + charge * .68);
+        const alpha = Math.min(1, .36 + charge * .7);
         light.fillStyle = `rgba(${color}, ${alpha})`;
         light.fillRect(x, y, pitch - 3, pitch - 3);
         bounds.left = Math.min(bounds.left, x);
@@ -129,7 +129,7 @@ export function PixelBand() {
 
             const cycle = (time / (5 + (seed % 8)) + (seed % 127) / 127) % 1;
             const twinkle = scattered ? Math.max(0, 1 - Math.abs(cycle - 0.5) * 15) ** 2 : 0;
-            const alpha = (scattered ? 0.022 : 0) + twinkle * 0.075;
+            const alpha = .022 + twinkle * .11;
             context.fillStyle = `rgba(${inks[seed % inks.length]}, ${alpha})`;
             context.fillRect(x, y, pitch - 3, pitch - 3);
             continue;
@@ -139,7 +139,7 @@ export function PixelBand() {
           const front = (1 + Math.sin(phase)) / 2;
           const shimmer = (1 + Math.sin(time * 0.75 + row * 3.71 + column * 5.37)) / 2;
           const step = Math.round(Math.min(1, front * 0.7 + shimmer * 0.3) * 5) / 5;
-          const alpha = edge ** 1.4 * (0.09 + step * (dark ? 0.44 : 0.34));
+          const alpha = edge ** 1.4 * (0.09 + step * (dark ? .5 : .39));
           context.fillStyle = `rgba(${inks[front > 0.7 ? 0 : front > 0.35 ? 1 : 2]}, ${alpha})`;
           context.fillRect(x, y, pitch - 3, pitch - 3);
         }
