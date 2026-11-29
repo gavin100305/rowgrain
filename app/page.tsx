@@ -18,8 +18,11 @@ export default function Home() {
         <ThemeSwitch />
       </header>
       <main id="main" className="page-wrap">
-        <section className="hero" data-enter>
-          <h1>Get to know<br />your dataset.</h1>
+        <section className="hero">
+          <h1>
+            <span>Get to know</span>{" "}
+            <span>your dataset.</span>
+          </h1>
           <p>Save your AI tokens for the hard questions. Explore your data in the browser, then give your agent the context it needs.</p>
         </section>
         <CsvWorkspace />
