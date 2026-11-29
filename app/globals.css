@@ -419,7 +419,7 @@
   to { mask-position: 0 0; filter: saturate(1); }
 }
 @keyframes hero-line-enter {
-  from { clip-path: inset(-.15em 0 52%); opacity: .55; translate: 0 -.24em; }
+  from { clip-path: inset(-.15em 0 calc(100% + .15em)); opacity: 0; translate: 0 -.24em; }
   to { clip-path: inset(-.15em 0); opacity: 1; translate: none; }
 }
 @keyframes landing-content-enter {
