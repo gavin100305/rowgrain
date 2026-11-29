@@ -368,17 +368,17 @@
   }
   @media (prefers-reduced-motion: no-preference) {
     .pixel-band {
-      animation: pixel-band-enter 1080ms cubic-bezier(.32, .1, .25, 1) backwards;
+      animation: pixel-band-enter 1650ms cubic-bezier(.38, .12, .36, 1) backwards;
     }
     .hero h1 span {
-      animation: hero-line-enter 760ms cubic-bezier(.22, .65, .28, 1) 280ms backwards;
+      animation: hero-line-enter 1000ms cubic-bezier(.33, .15, .3, 1) 420ms backwards;
     }
-    .hero h1 span + span { animation-delay: 400ms; }
+    .hero h1 span + span { animation-delay: 680ms; }
     .hero p {
-      animation: landing-content-enter 690ms cubic-bezier(.22, .65, .28, 1) 520ms backwards;
+      animation: landing-content-enter 900ms cubic-bezier(.33, .15, .3, 1) 960ms backwards;
     }
     .workspace:not(:target) .import-card {
-      animation: landing-content-enter 760ms cubic-bezier(.22, .65, .28, 1) 630ms backwards;
+      animation: landing-content-enter 950ms cubic-bezier(.33, .15, .3, 1) 1180ms backwards;
     }
     .import-card:focus-within {
       opacity: 1 !important;
@@ -410,15 +410,20 @@
 ::selection { background: var(--primary); color: var(--primary-foreground); }
 :root { scrollbar-color: var(--muted-foreground) var(--background); }
 @keyframes pixel-band-enter {
-  from { clip-path: inset(0 0 96%); opacity: .4; filter: saturate(1.5); }
-  to { clip-path: inset(0); opacity: 1; filter: saturate(1); }
+  from, to {
+    mask-image: linear-gradient(#000 46%, transparent 60%);
+    mask-size: 100% 240%;
+    mask-repeat: no-repeat;
+  }
+  from { mask-position: 0 100%; filter: saturate(1.35); }
+  to { mask-position: 0 0; filter: saturate(1); }
 }
 @keyframes hero-line-enter {
   from { clip-path: inset(-.15em 0 52%); opacity: .55; translate: 0 -.24em; }
   to { clip-path: inset(-.15em 0); opacity: 1; translate: none; }
 }
 @keyframes landing-content-enter {
-  from { opacity: .5; translate: 0 .65rem; }
+  from { opacity: .65; translate: 0 .65rem; }
   to { opacity: 1; translate: none; }
 }
 @keyframes settle { from { transform: translateY(1.1rem); } to { transform: translateY(0); } }
