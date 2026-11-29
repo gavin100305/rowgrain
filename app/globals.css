@@ -368,17 +368,17 @@
   }
   @media (prefers-reduced-motion: no-preference) {
     .pixel-band {
-      animation: pixel-band-enter 560ms steps(16, end) backwards;
+      animation: pixel-band-enter 1080ms cubic-bezier(.32, .1, .25, 1) backwards;
     }
     .hero h1 span {
-      animation: hero-line-enter 550ms cubic-bezier(.16, 1, .3, 1) 90ms backwards;
+      animation: hero-line-enter 760ms cubic-bezier(.22, .65, .28, 1) 280ms backwards;
     }
-    .hero h1 span + span { animation-delay: 150ms; }
+    .hero h1 span + span { animation-delay: 400ms; }
     .hero p {
-      animation: landing-content-enter 470ms cubic-bezier(.16, 1, .3, 1) 190ms backwards;
+      animation: landing-content-enter 690ms cubic-bezier(.22, .65, .28, 1) 520ms backwards;
     }
     .workspace:not(:target) .import-card {
-      animation: landing-content-enter 520ms cubic-bezier(.16, 1, .3, 1) 250ms backwards;
+      animation: landing-content-enter 760ms cubic-bezier(.22, .65, .28, 1) 630ms backwards;
     }
     .import-card:focus-within {
       opacity: 1 !important;
@@ -414,8 +414,8 @@
   to { clip-path: inset(0); opacity: 1; filter: saturate(1); }
 }
 @keyframes hero-line-enter {
-  from { clip-path: inset(0 0 68%); opacity: .55; translate: 0 -.32em; }
-  to { clip-path: inset(0); opacity: 1; translate: none; }
+  from { clip-path: inset(-.15em 0 52%); opacity: .55; translate: 0 -.24em; }
+  to { clip-path: inset(-.15em 0); opacity: 1; translate: none; }
 }
 @keyframes landing-content-enter {
   from { opacity: .5; translate: 0 .65rem; }
