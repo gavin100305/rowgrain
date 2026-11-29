@@ -90,7 +90,7 @@ export function FeatureDemo() {
         <figure className="distribution-figure" aria-label="Sample orders by region">
           <div className="distribution-dial">
             <MotionConfig reducedMotion="user">
-              <PieChart className="distribution-chart" data={regions} innerRadius={86} padAngle={0.045} cornerRadius={3}
+              <PieChart className="distribution-chart" data={regions} innerRadius={86} padAngle={0.045}
               startAngle={0} endAngle={2 * Math.PI} hoverOffset={13} hoveredIndex={active} onHoverChange={setHovered}>
               {regions.map((item, index) => (
                 <PieSlice key={item.label} index={index} animate={false} />
