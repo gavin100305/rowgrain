@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowUp, FileUp } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { CsvWorkspace } from "./csv/csv-workspace";
 import { FeatureDemo } from "./feature-demo";
 import { LandingMotion } from "./landing-motion";
@@ -28,18 +28,13 @@ export default function Home() {
           <FeatureDemo />
         </section>
         <section className="closing" data-scroll-entry aria-labelledby="closing-title">
-          <div className="closing-illustration" aria-hidden="true">
-            <span className="closing-glint closing-glint-one" />
-            <span className="closing-glint closing-glint-two" />
-            <span className="closing-glint closing-glint-three" />
-            <span className="closing-file"><FileUp size={28} strokeWidth={1.45} /></span>
-          </div>
-          <div className="closing-copy">
-            <h2 id="closing-title">See what’s inside your data.</h2>
-            <p>Drop in a CSV, Excel file, or ZIP and get a profile in your browser.</p>
-          </div>
-          <a href="#dataset" className="closing-action">
-            Open a dataset <ArrowUp size={18} aria-hidden="true" />
+          <a href="#dataset" className="closing-action" aria-labelledby="closing-title" aria-describedby="closing-description">
+            <span className="brand-pixels" aria-hidden="true" />
+            <div className="closing-copy">
+              <h2 id="closing-title">Open a dataset</h2>
+              <p id="closing-description">Explore CSV, Excel, or ZIP files privately in your browser.</p>
+            </div>
+            <ArrowUpRight aria-hidden="true" />
           </a>
         </section>
       </main>
