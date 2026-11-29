@@ -292,6 +292,20 @@
   }
 }
 
+html[data-theme-ripple]::view-transition-old(root),
+html[data-theme-ripple]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html[data-theme-ripple]::view-transition-image-pair(root) {
+  isolation: auto;
+}
+
+html[data-theme-ripple]::view-transition {
+  pointer-events: none;
+}
+
 .pointer-pixels {
   position: fixed;
   inset: 0;
