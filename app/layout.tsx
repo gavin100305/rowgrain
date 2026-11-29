@@ -7,8 +7,8 @@ const heading = Instrument_Serif({ weight: "400", subsets: ["latin"], variable: 
 const body = DM_Sans({ subsets: ["latin"], variable: "--font-body" });
 
 export const metadata: Metadata = {
-  title: "CSV EDA",
-  description: "Explore datasets before you train.",
+  title: "Rowgrain — Explore datasets in your browser",
+  description: "Preview CSV and Excel datasets, profile columns, and copy an analysis prompt for your AI agent.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
