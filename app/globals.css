@@ -112,7 +112,6 @@
     gap: 0.65rem;
     min-height: 2.75rem;
     padding: 0.65rem 1rem;
-    border-radius: 0.65rem;
     background: var(--primary);
     color: var(--primary-foreground);
     font-weight: 650;
@@ -133,7 +132,6 @@
     margin-top: 2rem;
     overflow: hidden;
     border: 1px solid var(--border);
-    border-radius: 0.85rem;
     background: var(--card);
   }
 
@@ -183,7 +181,6 @@
   .import-card {
     background: linear-gradient(180deg, color-mix(in srgb, var(--card) 82%, transparent), var(--card) 70%);
     border: 1px solid color-mix(in srgb, var(--primary) 24%, var(--border));
-    border-radius: 1.05rem;
     padding: clamp(.8rem, 3vw, 1.55rem);
     text-align: center;
   }
@@ -195,7 +192,6 @@
     width: 100%;
     overflow: hidden;
     border: 1px dashed color-mix(in srgb, var(--primary) 38%, var(--border));
-    border-radius: .75rem;
     background: var(--background);
   }
   .upload-zone:hover, .upload-zone:focus-within, .upload-zone[data-dragging="true"] { border-color: var(--primary); }
@@ -216,7 +212,7 @@
   .upload-zone-button:disabled { cursor: wait; }
   .upload-zone-button:focus-visible { outline-offset: -4px; }
   .upload-tile-stack { position: relative; width: 5rem; height: 5.75rem; margin-bottom: 1rem; }
-  .upload-tile, .upload-tile-outline { position: absolute; inset: 0; display: grid; place-items: center; border-radius: .65rem; }
+  .upload-tile, .upload-tile-outline { position: absolute; inset: 0; display: grid; place-items: center; }
   .upload-tile {
     border: 1px solid color-mix(in srgb, var(--primary) 45%, var(--border));
     background: color-mix(in srgb, var(--primary) 9%, var(--card));
@@ -225,10 +221,10 @@
   }
   .upload-tile-outline { border: 1px dashed var(--primary); translate: -.5rem .45rem; }
   .upload-zone-title { font-family: var(--font-heading), Georgia, serif; font-size: clamp(1.6rem, 3vw, 2rem); }
-  .upload-browse { display: inline-flex; align-items: center; min-height: 2.75rem; padding-inline: 1.05rem; color: var(--primary-foreground); background: var(--primary); font-size: .88rem; font-weight: 700; border-radius: .4rem; }
+  .upload-browse { display: inline-flex; align-items: center; min-height: 2.75rem; padding-inline: 1.05rem; color: var(--primary-foreground); background: var(--primary); font-size: .88rem; font-weight: 700; }
   .upload-zone-button:hover .upload-browse { background: var(--primary-hover); }
   .format-strip { display: flex; flex-wrap: wrap; justify-content: center; gap: .45rem; margin-top: 1rem; color: var(--muted-foreground); font-size: .75rem; }
-  .format-strip span { border: 1px solid var(--border); padding: .16rem .44rem; border-radius: .25rem; }
+  .format-strip span { border: 1px solid var(--border); padding: .16rem .44rem; }
   .import-status { display: flex; align-items: center; justify-content: center; gap: .35rem; margin-top: .65rem; color: var(--primary); font-size: .86rem; overflow-wrap: anywhere; }
   .import-status:empty { margin-top: 0; }
   .import-status a { text-decoration: underline; text-underline-offset: .15em; }

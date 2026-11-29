@@ -85,18 +85,18 @@ export function ThemeSwitch() {
   }
 
   return (
-    <div role="group" aria-label="Appearance" className="flex gap-1 rounded-lg border border-border bg-card p-1 text-sm">
+    <div role="group" aria-label="Appearance" className="flex gap-1 border border-border bg-card p-1 text-sm">
       <button
         type="button"
         onClick={(event) => switchTheme("light", event.currentTarget)}
-        className="min-h-11 cursor-pointer rounded-md bg-secondary px-3 py-1.5 dark:bg-transparent dark:text-muted-foreground dark:hover:bg-secondary"
+        className="min-h-11 cursor-pointer bg-secondary px-3 py-1.5 dark:bg-transparent dark:text-muted-foreground dark:hover:bg-secondary"
       >
         Light
       </button>
       <button
         type="button"
         onClick={(event) => switchTheme("dark", event.currentTarget)}
-        className="min-h-11 cursor-pointer rounded-md px-3 py-1.5 text-muted-foreground hover:bg-secondary dark:bg-secondary dark:text-foreground"
+        className="min-h-11 cursor-pointer px-3 py-1.5 text-muted-foreground hover:bg-secondary dark:bg-secondary dark:text-foreground"
       >
         Dark
       </button>
