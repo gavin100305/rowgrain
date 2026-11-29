@@ -1,13 +1,15 @@
 "use client";
 
 import { useRef } from "react";
-import { Upload } from "lucide-react";
+import { Check, Upload } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 
-// Adapted from Aceternity UI File Upload. The dialog handles the page-wide drag lifecycle.
-export function FileUpload({ onChange, dragging }: {
+// Adapted from Aceternity UI File Upload. The workspace handles drag and drop.
+export function FileUpload({ onChange, dragging, busy, ready }: {
   onChange: (files: FileList) => void;
   dragging: boolean;
+  busy: boolean;
+  ready: boolean;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const reduced = useReducedMotion();
@@ -17,7 +19,7 @@ export function FileUpload({ onChange, dragging }: {
       <input
         ref={input}
         type="file"
-        accept=".csv,text/csv"
+        accept=".csv,.xlsx,.zip"
         hidden
         onChange={(event) => {
           if (event.currentTarget.files?.length) onChange(event.currentTarget.files);
@@ -27,12 +29,12 @@ export function FileUpload({ onChange, dragging }: {
       <motion.button
         type="button"
         className="upload-zone-button"
+        disabled={busy}
         initial="idle"
         animate={dragging ? "lift" : "idle"}
         whileHover="lift"
         onClick={() => input.current?.click()}
       >
-        <span className="upload-grid" aria-hidden="true" />
         <span className="upload-tile-stack" aria-hidden="true">
           <motion.span
             className="upload-tile-outline"
@@ -43,11 +45,11 @@ export function FileUpload({ onChange, dragging }: {
             variants={{ idle: { x: 0, y: 0 }, lift: { x: reduced ? 0 : 10, y: reduced ? 0 : -10 } }}
             transition={{ type: "spring", stiffness: 390, damping: 27 }}
           >
-            <Upload size={22} strokeWidth={1.6} />
+            {ready && !busy ? <Check size={24} /> : <Upload size={24} strokeWidth={1.6} />}
           </motion.span>
         </span>
-        <span className="upload-zone-title">{dragging ? "Drop your CSV here" : "Choose a CSV file"}</span>
-        <span className="upload-zone-hint">Drag it here or click to browse</span>
+        <span className="upload-zone-title">{dragging ? "Drop your dataset here" : "Drag your dataset here"}</span>
+        <span className="upload-browse">{busy ? "Reading file…" : "Browse files"}</span>
       </motion.button>
     </div>
   );
