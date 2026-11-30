@@ -45,35 +45,33 @@ export function PixelBand({ showWave = true }: { showWave?: boolean }) {
     let movedAt = 0;
     const wake = new Map<number, { row: number; col: number; energy: number; seed: number }>();
 
-    let rimCanvas: HTMLCanvasElement | null = null;
-    let rimContext: CanvasRenderingContext2D | null = null;
-    let rimWidth = 0;
-    let rimHeight = 0;
-    let rimScale = 0;
+    let tabCanvas: HTMLCanvasElement | null = null;
+    let tabContext: CanvasRenderingContext2D | null = null;
+    let tabWidth = 0;
+    let tabHeight = 0;
+    let tabScale = 0;
     let previousTab: HTMLButtonElement | null = null;
-    let transferOpacity = 0;
-    const capturedAt = new Map<number, number>();
 
-    function prepareTabRim() {
+    function prepareTabCanvas() {
       if (showWave) return;
-      if (!rimCanvas?.isConnected) {
-        rimCanvas = document.querySelector<HTMLCanvasElement>(".analysis-tab-rim");
-        rimContext = rimCanvas?.getContext("2d") ?? null;
-        rimWidth = 0;
+      if (!tabCanvas?.isConnected) {
+        tabCanvas = document.querySelector<HTMLCanvasElement>(".analysis-tab-pixels");
+        tabContext = tabCanvas?.getContext("2d") ?? null;
+        tabWidth = 0;
       }
-      const rect = rimCanvas?.getBoundingClientRect();
-      if (!rimCanvas || !rimContext || !rect?.width) return;
+      const rect = tabCanvas?.getBoundingClientRect();
+      if (!tabCanvas || !tabContext || !rect?.width) return;
 
       const scale = Math.min(devicePixelRatio, 2);
-      if (rimWidth !== rect.width || rimHeight !== rect.height || rimScale !== scale) {
-        rimWidth = rect.width;
-        rimHeight = rect.height;
-        rimScale = scale;
-        rimCanvas.width = Math.round(rimWidth * scale);
-        rimCanvas.height = Math.round(rimHeight * scale);
-        rimContext.setTransform(scale, 0, 0, scale, 0, 0);
+      if (tabWidth !== rect.width || tabHeight !== rect.height || tabScale !== scale) {
+        tabWidth = rect.width;
+        tabHeight = rect.height;
+        tabScale = scale;
+        tabCanvas.width = Math.round(tabWidth * scale);
+        tabCanvas.height = Math.round(tabHeight * scale);
+        tabContext.setTransform(scale, 0, 0, scale, 0, 0);
       }
-      rimContext.clearRect(0, 0, rimWidth, rimHeight);
+      tabContext.clearRect(0, 0, tabWidth, tabHeight);
       return rect;
     }
 
@@ -85,6 +83,12 @@ export function PixelBand({ showWave = true }: { showWave?: boolean }) {
     function drawGlow(time: number, delta: number) {
       clearGlow();
       if (!target || !pointer || !light) return;
+
+      const tabLayer = prepareTabCanvas();
+      const hoveredTab = tabLayer ? tabCanvas?.parentElement?.querySelector<HTMLButtonElement>('[role="tab"]:hover') ?? null : null;
+      const tab = hoveredTab?.getBoundingClientRect();
+      if (previousTab && previousTab !== hoveredTab) wake.clear();
+      previousTab = hoveredTab;
 
       const fromX = pointer.x;
       const fromY = pointer.y;
@@ -122,22 +126,21 @@ export function PixelBand({ showWave = true }: { showWave?: boolean }) {
       }
 
       const upload = uploadCard?.getBoundingClientRect();
-      const rim = prepareTabRim();
-      const hoveredTab = rim ? rimCanvas?.parentElement?.querySelector<HTMLButtonElement>('[role="tab"]:hover') ?? null : null;
-      if (hoveredTab && hoveredTab !== previousTab) {
-        previousTab = hoveredTab;
-        capturedAt.clear();
-        transferOpacity = 0;
+      // Paint the same viewport-aligned trail in the tab, clipped to its button.
+      const inTab = tabLayer && tab && tabContext;
+      const surface = inTab || light;
+      if (inTab) {
+        surface.save();
+        surface.translate(-tabLayer.left, -tabLayer.top);
+        surface.beginPath();
+        surface.roundRect(tab.left, tab.top, tab.width, tab.height, tab.height / 2);
+        surface.clip();
       }
-      const response = 1 - Math.exp(-delta / (hoveredTab ? 54 : 105));
-      transferOpacity += ((hoveredTab ? 1 : 0) - transferOpacity) * response;
-      const segment = transferOpacity > .015 ? previousTab?.getBoundingClientRect() : undefined;
       const idle = time - movedAt > .22;
       const bounds = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
       for (const [key, cell] of wake) {
         if (cell.energy < .01) {
           wake.delete(key);
-          capturedAt.delete(key);
           continue;
         }
         const x = cell.col * pitch;
@@ -148,39 +151,16 @@ export function PixelBand({ showWave = true }: { showWave?: boolean }) {
         if (charge < .22) continue;
         const color = trailInks[dark ? "dark" : "light"][charge >= .88 ? 3 : charge >= .64 ? 2 : charge >= .42 ? 1 : 0];
         const alpha = Math.min(1, .36 + charge * .7);
-        let transfer = 0;
-        if (rim && rimContext && segment) {
-          const centerX = x + pitch / 2;
-          const centerY = y + pitch / 2;
-          const upper = centerY < (segment.top + segment.bottom) / 2;
-          const edge = upper ? segment.top : segment.bottom;
-          const sideDistance = Math.max(0, segment.left - centerX, centerX - segment.right);
-          const approach = Math.max(0, 1 - Math.hypot(centerY - edge, sideDistance) / 54);
-          transfer = approach * approach * (3 - 2 * approach) * transferOpacity;
-          if (transfer > .035) {
-            const started = capturedAt.get(key) ?? time;
-            capturedAt.set(key, started);
-            const progress = Math.min(1, (time - started) / .32);
-            const eased = 1 - (1 - progress) ** 3;
-            const minX = segment.left - rim.left + 10;
-            const maxX = segment.right - rim.left - 14;
-            const entryX = Math.max(minX, Math.min(maxX, centerX - rim.left));
-            const destination = Math.max(minX, Math.min(maxX, pointer.x - rim.left + (cell.seed % 27 - 13)));
-            const localX = entryX + (destination - entryX) * eased;
-            const inset = (3 + eased * (7 + cell.seed % 5)) * (upper ? 1 : -1);
-            const localY = edge - rim.top + inset - (upper ? 0 : 4);
-            const size = 3 + cell.seed % 3;
-            rimContext.fillStyle = `rgba(${color}, ${alpha * transfer * (.44 + .56 * Math.sin(Math.PI * progress))})`;
-            rimContext.fillRect(localX, localY, size, size);
-          }
+        surface.fillStyle = `rgba(${color}, ${alpha})`;
+        surface.fillRect(x, y, pitch - 3, pitch - 3);
+        if (!inTab) {
+          bounds.left = Math.min(bounds.left, x);
+          bounds.top = Math.min(bounds.top, y);
+          bounds.right = Math.max(bounds.right, x + pitch);
+          bounds.bottom = Math.max(bounds.bottom, y + pitch);
         }
-        light.fillStyle = `rgba(${color}, ${alpha * (1 - transfer * .74)})`;
-        light.fillRect(x, y, pitch - 3, pitch - 3);
-        bounds.left = Math.min(bounds.left, x);
-        bounds.top = Math.min(bounds.top, y);
-        bounds.right = Math.max(bounds.right, x + pitch);
-        bounds.bottom = Math.max(bounds.bottom, y + pitch);
       }
+      if (inTab) surface.restore();
       if (Number.isFinite(bounds.left)) dirty = bounds;
       if (upload) light.clearRect(upload.left, upload.top, upload.width, upload.height);
     }
@@ -300,7 +280,6 @@ export function PixelBand({ showWave = true }: { showWave?: boolean }) {
       }
       if (glow && light) {
         wake.clear();
-        capturedAt.clear();
         glow.width = Math.round(innerWidth * scale);
         glow.height = Math.round(innerHeight * scale);
         light.setTransform(scale, 0, 0, scale, 0, 0);
@@ -330,11 +309,9 @@ export function PixelBand({ showWave = true }: { showWave?: boolean }) {
       target = null;
       pointer = null;
       wake.clear();
-      capturedAt.clear();
       previousTab = null;
-      transferOpacity = 0;
       clearGlow();
-      rimContext?.clearRect(0, 0, rimWidth, rimHeight);
+      tabContext?.clearRect(0, 0, tabWidth, tabHeight);
     }
 
     const size = new ResizeObserver(resize);

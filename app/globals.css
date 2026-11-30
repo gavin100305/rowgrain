@@ -538,6 +538,8 @@ html[data-theme-ripple]::view-transition {
     transform: translateX(calc(var(--analysis-tab-index) * 100%));
   }
   .analysis-tabs button {
+    position: relative;
+    z-index: 2;
     min-width: 0;
     min-height: 2.95rem;
     padding: .38rem .25rem;
@@ -551,9 +553,10 @@ html[data-theme-ripple]::view-transition {
   .analysis-tabs button:is(:hover, :focus-visible) { color: var(--foreground); }
   .analysis-tabs button[aria-selected="true"] { color: #322219; }
   .analysis-tabs button:focus-visible { outline-offset: -3px; }
-  .analysis-tab-rim {
+  .analysis-tab-pixels {
     position: absolute;
     z-index: 1;
+    opacity: .72;
     inset: 0;
     width: 100%;
     height: 100%;
@@ -567,7 +570,7 @@ html[data-theme-ripple]::view-transition {
     .analysis-tabs button { transition: color 200ms ease-out; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .analysis-tab-rim { display: none; }
+    .analysis-tab-pixels { display: none; }
   }
   .analysis-panel { background: var(--card); border: 1px solid var(--border); border-radius: .7rem; padding: clamp(1rem, 3vw, 1.8rem); }
   .analysis-panel h2 { font-size: clamp(1.95rem, 4vw, 2.7rem); line-height: 1.05; }

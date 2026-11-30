@@ -182,7 +182,7 @@ export function AnalysisWorkspace() {
       </header>
       <div className="analysis-tabs" role="tablist" aria-label="Dataset analysis"
         style={{ "--analysis-tab-index": tab } as CSSProperties}>
-        <canvas className="analysis-tab-rim" aria-hidden="true" />
+        <canvas className="analysis-tab-pixels" aria-hidden="true" />
         {tabs.map((label, index) => (
           <button type="button" key={label} role="tab" id={`analysis-tab-${index}`} aria-selected={tab === index}
             aria-controls={`analysis-panel-${index}`} tabIndex={tab === index ? 0 : -1}
