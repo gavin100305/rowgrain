@@ -3,6 +3,7 @@
 import { startTransition, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { setDataset } from "../analysis/dataset-session";
+import { transitionToAnalysis } from "../analysis/transition";
 import { UPLOAD_WAVE, UPLOAD_WAVE_MS, type UploadWaveOrigin } from "./upload-wave";
 import { FileUpload } from "./file-upload";
 import { MAX_DATA_BYTES, type CsvPreview, type CsvReply } from "./preview";
@@ -34,10 +35,10 @@ export function CsvWorkspace() {
     const delay = reducedMotion ? 90 : UPLOAD_WAVE_MS;
     const timer = window.setTimeout(() => {
       setDataset(ready);
-      startTransition(() => {
+      transitionToAnalysis(() => startTransition(() => {
         router.push("/analysis");
         setReady(null);
-      });
+      }));
     }, delay);
     return () => window.clearTimeout(timer);
   }, [ready, router]);

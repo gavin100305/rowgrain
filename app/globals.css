@@ -543,3 +543,19 @@ html[data-theme-ripple]::view-transition {
   .analysis-prompt { width: 100%; min-height: 14rem; padding: .85rem; margin-top: 1rem; border: 1px solid var(--border); border-radius: .35rem; background: var(--background); font: .85rem/1.55 ui-monospace, monospace; resize: vertical; }
   @media (max-width: 46rem) { .analysis-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 }
+
+html[data-analysis-transition]::view-transition-old(root) {
+  animation: analysis-fade-out 420ms ease-out both;
+  mix-blend-mode: normal;
+}
+html[data-analysis-transition]::view-transition-new(root) {
+  animation: analysis-fade-in 480ms cubic-bezier(.2, .7, .25, 1) both;
+  mix-blend-mode: normal;
+}
+html[data-analysis-transition]::view-transition { pointer-events: none; }
+
+@keyframes analysis-fade-out { to { opacity: 0; } }
+@keyframes analysis-fade-in {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: translateY(0); }
+}

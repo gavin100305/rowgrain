@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import type { ColumnProfile, CsvPreview } from "../csv/preview";
 import { getDataset, getServerDataset, subscribeToDataset } from "./dataset-session";
+import { signalAnalysisReady } from "./transition";
 
 const tabs = ["Data Quality", "Dataset", "Charts", "Agent Prompt"];
 
@@ -147,6 +148,10 @@ export function AnalysisWorkspace() {
   const dataset = useSyncExternalStore(subscribeToDataset, getDataset, getServerDataset);
   const [tab, setTab] = useState(0);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  useEffect(() => {
+    if (dataset) signalAnalysisReady();
+  }, [dataset]);
 
   function selectTab(index: number) {
     setTab(index);
