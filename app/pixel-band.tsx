@@ -133,7 +133,7 @@ export function PixelBand({ showWave = true }: { showWave?: boolean }) {
         surface.save();
         surface.translate(-tabLayer.left, -tabLayer.top);
         surface.beginPath();
-        surface.roundRect(tab.left, tab.top, tab.width, tab.height, tab.height / 2);
+        surface.rect(tab.left, tab.top, tab.width, tab.height);
         surface.clip();
       }
       const idle = time - movedAt > .22;
