@@ -366,6 +366,9 @@
     .page-wrap { width: calc(100% - 2rem); }
     .feature-layout .profile-feature { grid-row: auto; }
   }
+  @media (prefers-reduced-motion: reduce) {
+    .hero p { animation: hero-copy-fade 280ms ease-out 240ms backwards; }
+  }
   @media (prefers-reduced-motion: no-preference) {
     .pixel-band {
       animation: pixel-band-enter 1650ms cubic-bezier(.38, .12, .36, 1) backwards;
@@ -420,6 +423,10 @@
 @keyframes hero-line-enter {
   from { clip-path: inset(-.15em 0 calc(100% + .15em)); opacity: 0; translate: 0 -.24em; }
   to { clip-path: inset(-.15em 0); opacity: 1; translate: none; }
+}
+@keyframes hero-copy-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 @keyframes landing-content-enter {
   from { opacity: 0; translate: 0 .65rem; }
