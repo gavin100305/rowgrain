@@ -578,7 +578,7 @@ html[data-theme-ripple]::view-transition {
   .analysis-panel { background: var(--card); border: 1px solid var(--border); border-radius: .7rem; padding: clamp(1rem, 3vw, 1.8rem); }
   .analysis-panel h2 { font-size: clamp(1.95rem, 4vw, 2.7rem); line-height: 1.05; }
   .analysis-panel > .primary-upload { margin-top: 1rem; }
-  .analysis-panel.quality-panel { padding: 0; border: 0; border-radius: 0; background: transparent; }
+  .analysis-panel.analysis-card-panel { padding: 0; border: 0; border-radius: 0; background: transparent; }
   .data-quality { display: grid; gap: .85rem; }
   .quality-overview {
     display: grid;
@@ -678,8 +678,93 @@ html[data-theme-ripple]::view-transition {
   .analysis-controls :is(input, select) { min-height: 2.75rem; min-width: 0; max-width: min(18rem, 100%); padding: .45rem .65rem; border: 1px solid var(--border); border-radius: .35rem; background: var(--background); }
   .analysis-controls p { margin: 0; }
   .analysis-table { max-width: 100%; overflow: auto; border-block: 1px solid var(--border); }
-  .analysis-profiles { margin-top: 1.2rem; }
-  .analysis-profiles summary { cursor: pointer; font-weight: 650; padding-block: .5rem; }
+  .dataset-view { display: grid; gap: .85rem; }
+  .dataset-overview {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1.25rem 2rem;
+    padding: clamp(1.25rem, 3.5vw, 2.4rem);
+    background: #28211c;
+    color: #f8f4eb;
+  }
+  .dataset-overview h2 { font-size: clamp(2.3rem, 5vw, 3.8rem); }
+  .dataset-overview dl { display: flex; flex-wrap: wrap; gap: .75rem 2rem; }
+  .dataset-overview dl div { padding-inline-start: .85rem; border-inline-start: 1px solid #725c4d; }
+  .dataset-overview dt { color: #e3d2c3; font-size: .8rem; }
+  .dataset-overview dd { font-size: 1.55rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .dataset-inspector {
+    display: grid;
+    grid-template-columns: minmax(12rem, .7fr) minmax(0, 1.3fr);
+    border: 1px solid var(--border);
+    background: var(--card);
+  }
+  .dataset-inspector:has(.column-picker input[aria-expanded="true"]) { position: relative; z-index: 2; }
+  .dataset-picker, .dataset-profile, .dataset-sample-content { min-width: 0; padding: clamp(1rem, 3vw, 1.65rem); }
+  .dataset-picker { background: var(--secondary); }
+  .dataset-picker h3, .dataset-profile h4 { font-size: clamp(1.6rem, 3vw, 2.15rem); line-height: 1.1; overflow-wrap: anywhere; }
+  .dataset-picker label, .dataset-sample-controls label { display: grid; gap: .35rem; font-size: .82rem; font-weight: 650; }
+  .dataset-picker label { margin-block: .9rem .35rem; }
+  .column-picker-input input, .dataset-sample-controls input {
+    width: 100%;
+    min-height: 44px;
+    padding: .4rem .55rem;
+    border: 1px solid var(--border);
+    border-radius: 0;
+    background: var(--background);
+  }
+  .column-picker { position: relative; z-index: 2; }
+  .column-picker-input { position: relative; }
+  .column-picker-input input { padding-inline-end: 2.1rem; }
+  .column-picker-input svg { position: absolute; top: 50%; right: .65rem; translate: 0 -50%; pointer-events: none; }
+  .column-picker-popup { position: absolute; z-index: 1; inset: calc(100% + 3px) 0 auto; max-height: min(15rem, 46vh); overflow: auto; overscroll-behavior: contain; border: 1px solid var(--border); background: var(--card); box-shadow: 0 6px 16px rgb(0 0 0 / 15%); }
+  .column-picker-popup li { display: grid; grid-template-columns: auto minmax(0, 1fr) 1rem; align-items: center; gap: .55rem; min-height: 44px; padding: .4rem .65rem; font-size: .84rem; cursor: pointer; overflow-wrap: anywhere; }
+  .column-picker-popup li:is(:hover, [data-active="true"]) { background: var(--secondary); }
+  .column-picker-popup li[aria-selected="true"] { color: var(--primary); font-weight: 700; }
+  .column-picker-index { color: var(--muted-foreground); font-size: .72rem; font-variant-numeric: tabular-nums; }
+  .column-picker-popup p { padding: .5rem .65rem; }
+  .dataset-profile-stats { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .8rem; }
+  .dataset-profile-stats div { flex: 1 1 6.5rem; min-width: 0; padding: .6rem; border: 1px solid var(--border); }
+  .dataset-profile-stats dt { color: var(--muted-foreground); font-size: .75rem; }
+  .dataset-profile-stats dd { font-size: .93rem; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .dataset-type-list { margin-top: .75rem; }
+  .dataset-type-list li { display: grid; grid-template-columns: 4rem minmax(0, 1fr) auto; align-items: center; gap: .65rem; padding-block: .35rem; font-size: .82rem; }
+  .dataset-type-list li > span:first-child { text-transform: capitalize; }
+  .dataset-type-list strong { font-variant-numeric: tabular-nums; }
+  .dataset-findings { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: .85rem; }
+  .dataset-checks, .dataset-distribution { min-width: 0; padding: clamp(1rem, 3vw, 1.65rem); border: 1px solid var(--border); background: var(--card); }
+  .dataset-findings h3 { font-size: clamp(1.45rem, 3vw, 1.95rem); line-height: 1.15; }
+  .dataset-findings ul { margin-top: .65rem; }
+  .dataset-checks li { display: grid; gap: .2rem; padding-block: .55rem; border-bottom: 1px solid var(--border); font-size: .85rem; }
+  .dataset-checks li span, .dataset-distribution-list small, .dataset-profile-stats small { color: var(--muted-foreground); }
+  .dataset-card-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: start; gap: .5rem; }
+  .dataset-median { padding: .35rem .55rem; background: var(--secondary); font-size: .75rem; }
+  .dataset-median strong { margin-inline-start: .25rem; font-variant-numeric: tabular-nums; }
+  .dataset-distribution-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .25rem .75rem; padding-block: .4rem; font-size: .8rem; }
+  .dataset-distribution-list li > span:first-child { grid-column: 1 / -1; overflow-wrap: anywhere; }
+  .dataset-distribution-list strong { font-variant-numeric: tabular-nums; }
+  .dataset-sample { border: 1px solid var(--border); background: var(--card); }
+  .dataset-sample summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .85rem clamp(1rem, 3vw, 1.65rem); cursor: pointer; list-style: none; }
+  .dataset-sample summary::-webkit-details-marker { display: none; }
+  .dataset-sample summary:hover, .dataset-sample[open] summary { background: var(--secondary); }
+  .dataset-sample summary:focus-visible { outline-offset: -3px; }
+  .dataset-sample summary small { display: block; margin-top: .15rem; color: var(--muted-foreground); }
+  .dataset-sample[open] summary svg { transform: rotate(180deg); }
+  .dataset-sample-controls { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem 1rem; margin-bottom: .9rem; }
+  .dataset-sample-controls p { font-size: .8rem; }
+  .dataset-sample .dataset-table td, .dataset-sample .dataset-table th { max-width: 14rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+  @media (max-width: 36rem) {
+    .dataset-inspector, .dataset-findings { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .dataset-overview, .dataset-inspector, .dataset-findings, .dataset-sample { animation: quality-card-enter 560ms cubic-bezier(.24, .68, .25, 1) backwards; }
+    .dataset-inspector { animation-delay: 100ms; }
+    .dataset-findings { animation-delay: 170ms; }
+    .dataset-sample { animation-delay: 230ms; }
+    .dataset-type-list .quality-column-track span { animation: quality-track-enter 500ms cubic-bezier(.28, .6, .25, 1) backwards; }
+    .dataset-sample summary svg { transition: transform 180ms ease-out; }
+  }
   .analysis-bars { display: grid; gap: .65rem; max-width: 45rem; margin-block: 1.1rem .3rem; }
   .analysis-bars > div { display: grid; grid-template-columns: 4.4rem minmax(0, 1fr) auto; align-items: center; gap: .6rem; font-size: .85rem; font-variant-numeric: tabular-nums; }
   .analysis-bar-track { height: 1rem; background: var(--secondary); }

@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Braces, Copy, Rows3, SquareDashed } from "lucide-react";
+import { ArrowRight, Braces, ChevronDown, Copy, Rows3, SquareDashed } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent } from "react";
 import type { ColumnProfile, CsvPreview } from "../csv/preview";
 import { clearDataset, getDatasetSession, getServerDataset, subscribeToDataset, type DatasetSession } from "./dataset-session";
+import { ColumnPicker } from "./column-picker";
+import { ColumnDistribution } from "./column-distribution";
 import { signalAnalysisReady } from "./transition";
 
 const tabs = ["Data Quality", "Dataset", "Charts", "Agent Prompt"];
@@ -101,46 +103,101 @@ function DataQuality({ dataset, openDataset }: { dataset: CsvPreview; openDatase
 }
 
 function DatasetView({ dataset }: { dataset: CsvPreview }) {
+  const [columnIndex, setColumnIndex] = useState(0);
   const [query, setQuery] = useState("");
-  const rows = dataset.rows.map((values, index) => ({ values, index }))
-    .filter(({ values }) => values.some((value) => value.toLowerCase().includes(query.toLowerCase())));
+  const column = dataset.columns[columnIndex];
+  const types = Object.entries(column.types).sort((a, b) => b[1] - a[1]);
+  const missing = dataset.rowCount - column.present;
+  const missingRate = dataset.rowCount
+    ? new Intl.NumberFormat(undefined, { style: "percent", maximumFractionDigits: 1 }).format(missing / dataset.rowCount)
+    : "—";
+  const sampleHeaders = dataset.headers.slice(0, 6);
+  const sampleRows = dataset.rows.map((values, index) => ({ values: values.slice(0, sampleHeaders.length), index }));
+  const term = query.trim().toLowerCase();
+  const matches = sampleRows.filter(({ values }) => !term || values.some((value) => value.toLowerCase().includes(term)));
+  const visibleRows = matches.slice(0, 5);
+
   return (
-    <>
-      <h2>Rows and columns</h2>
-      <div className="analysis-controls">
-        <label>Search preview <input value={query} onChange={(event) => setQuery(event.target.value)} type="search" /></label>
-        <p>First {dataset.rows.length.toLocaleString()} of {dataset.rowCount.toLocaleString()} rows
-          {dataset.headers.length < dataset.columnCount && ` · First ${dataset.headers.length} columns`}</p>
-      </div>
-      {rows.length > 0 ? (
-        <div className="analysis-table" tabIndex={0} role="region" aria-label="Dataset row preview">
-          <table className="dataset-table">
-            <thead><tr><th scope="col">Row</th>{dataset.headers.map((name, index) => <th scope="col" title={name} key={index}>{name}</th>)}</tr></thead>
-            <tbody>{rows.map(({ values, index }) => (
-              <tr key={index}><th scope="row">{index + 1}</th>{dataset.headers.map((_, column) => (
-                <td key={column} title={values[column]}>{values[column] || "—"}</td>
-              ))}</tr>
-            ))}</tbody>
-          </table>
+    <div className="dataset-view">
+      <header className="dataset-overview">
+        <h2>Dataset</h2>
+        <dl>
+          <div><dt>Rows</dt><dd>{dataset.rowCount.toLocaleString()}</dd></div>
+          <div><dt>Columns</dt><dd>{dataset.columnCount.toLocaleString()}</dd></div>
+        </dl>
+      </header>
+      <section className="dataset-inspector" aria-labelledby="dataset-inspector-title">
+        <div className="dataset-picker">
+          <h3 id="dataset-inspector-title">Column explorer</h3>
+          <ColumnPicker columns={dataset.columns} selected={columnIndex} onSelect={setColumnIndex} />
         </div>
-      ) : <p>{query ? "No preview rows match your search." : "This dataset contains headers and no data rows."}</p>}
-      <details className="analysis-profiles" open>
-        <summary>Column profiles</summary>
-        <div className="analysis-table" tabIndex={0} role="region" aria-label="Column profiles">
-          <table className="dataset-table">
-            <thead><tr><th scope="col">Column</th><th scope="col">Observed types</th><th scope="col">Missing</th><th scope="col">Numeric range</th></tr></thead>
-            <tbody>{dataset.columns.map((column, index) => (
-              <tr key={index}>
-                <th scope="row" title={column.name}>{column.name}</th>
-                <td>{describeTypes(column)}</td>
-                <td>{(dataset.rowCount - column.present).toLocaleString()}</td>
-                <td>{column.min === undefined ? "—" : `${column.min} to ${column.max}`}</td>
-              </tr>
-            ))}</tbody>
-          </table>
+        <div className="dataset-profile" key={columnIndex}>
+          <h4>{column.name}</h4>
+          <dl className="dataset-profile-stats">
+            <div><dt>Filled</dt><dd>{column.present.toLocaleString()}</dd></div>
+            <div><dt>Missing</dt><dd>{missing.toLocaleString()} <small>· {missingRate}</small></dd></div>
+            {column.min !== undefined && column.max !== undefined && (
+              <div><dt>Numeric range</dt><dd>{column.min.toLocaleString()} – {column.max.toLocaleString()}</dd></div>
+            )}
+          </dl>
+          {types.length ? (
+            <ul className="dataset-type-list" aria-label="Observed value types">
+              {types.map(([type, count]) => (
+                <li key={type}>
+                  <span>{type}</span>
+                  <span className="quality-column-track" aria-hidden="true">
+                    <span style={{ width: `${count / column.present * 100}%` }} />
+                  </span>
+                  <strong>{count.toLocaleString()}</strong>
+                </li>
+              ))}
+            </ul>
+          ) : <p>{dataset.rowCount ? "This column has no filled values." : "There are no data rows to profile."}</p>}
+        </div>
+      </section>
+      <div className="dataset-findings">
+        <section className="dataset-checks" aria-labelledby="dataset-checks-title">
+          <h3 id="dataset-checks-title">Column checks</h3>
+          {dataset.rowCount === 0 ? <p>No data rows to check.</p> : (
+            <ul>
+              <li><strong>Completeness</strong><span>{missing === 0 ? "No missing values" : column.present === 0 ? "All values are missing" : `${missingRate} of rows have no value`}</span></li>
+              <li><strong>Type consistency</strong><span>{types.length > 1 ? `${types.length} types found. Check parsing before using this column in calculations.` : types.length === 1 ? `One observed type · ${types[0][0]}` : "No values to infer a type"}</span></li>
+            </ul>
+          )}
+        </section>
+        <ColumnDistribution dataset={dataset} index={columnIndex} />
+      </div>
+      <details className="dataset-sample">
+        <summary>
+          <span><strong>Row sample</strong><small>Up to 5 rows · {sampleHeaders.length} {sampleHeaders.length === 1 ? "column" : "columns"}</small></span>
+          <ChevronDown size={20} aria-hidden="true" />
+        </summary>
+        <div className="dataset-sample-content">
+          {sampleRows.length > 0 && (
+            <div className="dataset-sample-controls">
+              <label>Search sampled rows <input value={query} onChange={(event) => setQuery(event.target.value)} type="search" /></label>
+              <p role="status">{term
+                ? `Showing ${visibleRows.length} of ${matches.length} matches in the first ${sampleRows.length} rows.`
+                : `Showing ${visibleRows.length} of ${dataset.rowCount.toLocaleString()} rows.`}
+                {sampleHeaders.length < dataset.columnCount && ` First ${sampleHeaders.length} columns only.`}</p>
+            </div>
+          )}
+          {visibleRows.length ? (
+            <div className="analysis-table" tabIndex={0} role="region" aria-label="Dataset row preview">
+              <table className="dataset-table">
+                <thead><tr><th scope="col">Row</th>{sampleHeaders.map((name, index) => <th scope="col" title={name} key={index}>{name}</th>)}</tr></thead>
+                <tbody>{visibleRows.map(({ values, index }) => (
+                  <tr key={index}><th scope="row">{index + 1}</th>{sampleHeaders.map((_, position) => (
+                    <td key={position} title={values[position]}>{values[position] || "—"}</td>
+                  ))}</tr>
+                ))}
+                </tbody>
+              </table>
+            </div>
+          ) : <p>{term ? "No sampled rows match your search." : "This dataset has no data rows to preview."}</p>}
         </div>
       </details>
-    </>
+    </div>
   );
 }
 
@@ -261,7 +318,7 @@ function DatasetAnalysis({ session }: { session: DatasetSession }) {
         ))}
       </div>
       {tabs.map((label, index) => (
-        <section key={label} className={index === 0 ? "analysis-panel quality-panel" : "analysis-panel"} role="tabpanel" id={`analysis-panel-${index}`} aria-labelledby={`analysis-tab-${index}`} hidden={tab !== index} tabIndex={0}>
+        <section key={label} className={index < 2 ? "analysis-panel analysis-card-panel" : "analysis-panel"} role="tabpanel" id={`analysis-panel-${index}`} aria-labelledby={`analysis-tab-${index}`} hidden={tab !== index} tabIndex={0}>
           {tab === index && [
             <DataQuality key="quality" dataset={dataset} openDataset={() => selectTab(1)} />,
             <DatasetView key="dataset" dataset={dataset} />,
