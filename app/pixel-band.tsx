@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { UPLOAD_WAVE, UPLOAD_WAVE_MS, type UploadWaveOrigin } from "./csv/upload-wave";
 
 const palette = {
   light: ["177, 54, 30", "199, 102, 60", "148, 75, 86"],
@@ -12,8 +13,9 @@ const trailInks = {
   dark: ["223, 112, 149", "252, 99, 64", "255, 148, 87", "255, 197, 130"],
 };
 
-export function PixelBand() {
+export function PixelBand({ showWave = true }: { showWave?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const wave = useRef<HTMLCanvasElement>(null);
   const cursor = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -21,7 +23,9 @@ export function PixelBand() {
     const glow = cursor.current;
     const context = canvas?.getContext("2d");
     const light = glow?.getContext("2d");
-    if (!canvas || !context || !glow || !light) return;
+    const waveCanvas = wave.current;
+    const waveContext = waveCanvas?.getContext("2d");
+    if (!glow || !light) return;
 
     const uploadCard = document.querySelector("#dataset .import-card");
     const hero = document.querySelector(".hero");
@@ -48,7 +52,7 @@ export function PixelBand() {
 
     function drawGlow(time: number, delta: number) {
       clearGlow();
-      if (!target || !pointer || !canvas || !light) return;
+      if (!target || !pointer || !light) return;
 
       const fromX = pointer.x;
       const fromY = pointer.y;
@@ -56,7 +60,7 @@ export function PixelBand() {
       pointer.y = target.y;
 
       const radius = 76;
-      const offsetY = canvas.getBoundingClientRect().top;
+      const offsetY = canvas?.getBoundingClientRect().top ?? -window.scrollY;
       const distance = Math.hypot(pointer.x - fromX, pointer.y - fromY);
       const samples = Math.max(1, Math.min(36, Math.ceil(distance / (pitch * .8))));
       const reach = Math.ceil(radius / pitch);
@@ -146,15 +150,56 @@ export function PixelBand() {
       }
     }
 
+    let burst: { started: number; pageX: number; pageY: number; radius: number } | null = null;
+
+    function drawUploadWave(time: number) {
+      if (!burst || !waveContext) return;
+      waveContext.clearRect(0, 0, innerWidth, innerHeight);
+      const progress = (time - burst.started) / UPLOAD_WAVE_MS;
+      if (progress >= 1) {
+        burst = null;
+        return;
+      }
+      const x = burst.pageX - scrollX;
+      const y = burst.pageY - scrollY;
+      const thickness = Math.max(76, burst.radius * .13);
+      const radius = (1 - (1 - Math.max(0, progress)) ** 1.18) * (burst.radius + thickness);
+      const startY = -scrollY % pitch;
+      const startX = -scrollX % pitch;
+      const ink = palette[dark ? "dark" : "light"];
+      for (let row = startY; row < innerHeight; row += pitch) {
+        for (let col = startX; col < innerWidth; col += pitch) {
+          const distance = Math.hypot(col + pitch / 2 - x, row + pitch / 2 - y);
+          const behind = radius - distance;
+          if (behind < 0 || behind > thickness * 2) continue;
+          const intensity = Math.max(0, 1 - Math.abs(behind - thickness * .25) / (thickness * 1.65)) ** 1.24;
+          const tail = Math.min(1, (1 - progress) * 9);
+          waveContext.fillStyle = `rgba(${ink[intensity > .7 ? 0 : intensity > .35 ? 1 : 2]}, ${Math.min(1, intensity * 1.35) * tail})`;
+          waveContext.fillRect(col, row, pitch - 3, pitch - 3);
+        }
+      }
+    }
+
+    function onUploadWave(event: Event) {
+      if (!waveContext || motion.matches) return;
+      const { x, y } = (event as CustomEvent<UploadWaveOrigin>).detail;
+      burst = {
+        started: performance.now(), pageX: x + scrollX, pageY: y + scrollY,
+        radius: Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)),
+      };
+      if (!frame && !document.hidden) frame = requestAnimationFrame(tick);
+    }
+
     function tick(time: number) {
       frame = 0;
       if (visible && time - previous >= 32) {
         draw(time / 1000);
         previous = time;
       }
+      if (burst) drawUploadWave(time);
       if (target) drawGlow(time / 1000, Math.min(50, time - lastFrame));
       lastFrame = time;
-      if ((visible || target) && !motion.matches && !document.hidden) frame = requestAnimationFrame(tick);
+      if ((visible || target || burst) && !motion.matches && !document.hidden) frame = requestAnimationFrame(tick);
     }
 
     function sync() {
@@ -162,30 +207,38 @@ export function PixelBand() {
       frame = 0;
       if (motion.matches) {
         clearPointer();
+        burst = null;
+        waveContext?.clearRect(0, 0, innerWidth, innerHeight);
         draw(5);
-      } else if ((visible || target) && !document.hidden) {
+      } else if ((visible || target || burst) && !document.hidden) {
         frame = requestAnimationFrame(tick);
       }
     }
 
     function resize() {
-      if (!canvas || !context) return;
-      const bounds = canvas.getBoundingClientRect();
-      width = bounds.width;
+      const bounds = canvas?.getBoundingClientRect();
+      width = bounds?.width ?? document.documentElement.clientWidth;
       pitch = width < 640 ? 11 : 15;
-      const upload = uploadCard?.getBoundingClientRect();
-      bandHeight = upload ? upload.top - bounds.top + upload.height * 0.72 : Math.min(window.innerHeight * 0.55, 480);
-      height = Math.ceil(bandHeight + 72);
-      canvas.style.height = `${height}px`;
       const scale = Math.min(devicePixelRatio, 2);
-      canvas.width = Math.round(width * scale);
-      canvas.height = Math.round(height * scale);
-      context.setTransform(scale, 0, 0, scale, 0, 0);
+      if (canvas && context && bounds) {
+        const upload = uploadCard?.getBoundingClientRect();
+        bandHeight = upload ? upload.top - bounds.top + upload.height * 0.72 : Math.min(window.innerHeight * 0.55, 480);
+        height = Math.ceil(bandHeight + 72);
+        canvas.style.height = `${height}px`;
+        canvas.width = Math.round(width * scale);
+        canvas.height = Math.round(height * scale);
+        context.setTransform(scale, 0, 0, scale, 0, 0);
+      }
       if (glow && light) {
         wake.clear();
         glow.width = Math.round(innerWidth * scale);
         glow.height = Math.round(innerHeight * scale);
         light.setTransform(scale, 0, 0, scale, 0, 0);
+      }
+      if (waveCanvas && waveContext) {
+        waveCanvas.width = Math.round(innerWidth * scale);
+        waveCanvas.height = Math.round(innerHeight * scale);
+        waveContext.setTransform(scale, 0, 0, scale, 0, 0);
       }
       draw(motion.matches ? 5 : performance.now() / 1000);
     }
@@ -217,11 +270,12 @@ export function PixelBand() {
       visible = entry.isIntersecting;
       sync();
     });
-    visibility.observe(canvas);
+    if (canvas) visibility.observe(canvas);
     const theme = new MutationObserver(updateTheme);
     theme.observe(document.documentElement, { attributeFilter: ["class"] });
     motion.addEventListener("change", sync);
     document.addEventListener("visibilitychange", sync);
+    window.addEventListener(UPLOAD_WAVE, onUploadWave);
     window.addEventListener("pointermove", move);
     window.addEventListener("resize", resize);
     window.addEventListener("blur", clearPointer);
@@ -237,16 +291,18 @@ export function PixelBand() {
       theme.disconnect();
       motion.removeEventListener("change", sync);
       document.removeEventListener("visibilitychange", sync);
+      window.removeEventListener(UPLOAD_WAVE, onUploadWave);
       window.removeEventListener("pointermove", move);
       window.removeEventListener("resize", resize);
       window.removeEventListener("blur", clearPointer);
       document.documentElement.removeEventListener("pointerleave", clearPointer);
     };
-  }, []);
+  }, [showWave]);
 
   return (
     <>
-      <canvas ref={ref} className="pixel-band" aria-hidden="true" />
+      {showWave && <canvas ref={ref} className="pixel-band" aria-hidden="true" />}
+      {showWave && <canvas ref={wave} className="pointer-pixels upload-wave-pixels" aria-hidden="true" />}
       <canvas ref={cursor} className="pointer-pixels" aria-hidden="true" />
     </>
   );
