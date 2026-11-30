@@ -21,6 +21,7 @@ interface BarYAxisLabelProps {
   label: string;
   y: number;
   bandHeight: number;
+  maxWidth: number;
   isHovered: boolean;
 }
 
@@ -28,6 +29,7 @@ function BarYAxisLabel({
   label,
   y,
   bandHeight,
+  maxWidth,
   isHovered,
 }: BarYAxisLabelProps) {
   return (
@@ -50,7 +52,8 @@ function BarYAxisLabel({
           opacity: 0.7,
           color: "var(--chart-label, var(--color-zinc-500))",
         }}
-        style={{ maxWidth: 70 }}
+        style={{ maxWidth }}
+        title={label}
         transition={{ duration: 0.15 }}
       >
         {label}
@@ -127,6 +130,7 @@ const BarYAxisInner = memo(function BarYAxisInner({
           bandHeight={item.bandHeight}
           isHovered={hoveredBarIndex === item.index}
           key={`${item.label}-${item.y}`}
+          maxWidth={Math.max(0, margin.left - 16)}
           label={item.label}
           y={item.y}
         />

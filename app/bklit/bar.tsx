@@ -252,6 +252,7 @@ const STATIC_BAR_STYLE = {
 const STATIC_LABEL_STYLE = { transition: "opacity 0.15s ease-in-out" } as const;
 
 interface StaticBarProps {
+  active: boolean;
   geometry: BarGeometry;
   fill: string;
   opacity: number;
@@ -265,6 +266,7 @@ interface StaticBarProps {
  * state changed instead of every bar in the series.
  */
 const StaticBar = memo(function StaticBar({
+  active,
   geometry,
   fill,
   opacity,
@@ -272,7 +274,7 @@ const StaticBar = memo(function StaticBar({
   valueLabelClassName,
 }: StaticBarProps) {
   return (
-    <g data-bar-index={geometry.index}>
+    <g data-bar-index={geometry.index} data-active={active ? "" : undefined}>
       <rect
         fill={fill}
         height={geometry.height}
@@ -642,6 +644,7 @@ const BarInner = memo(function BarInner({
         // Static bar after animation completes
         return (
           <StaticBar
+            active={hoveredBarIndex === bar.index && !isLegendDimmed}
             fill={fill}
             geometry={bar}
             key={bar.key}
