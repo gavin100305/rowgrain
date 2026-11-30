@@ -513,6 +513,9 @@ html[data-theme-ripple]::view-transition {
   .analysis-heading h1, .analysis-panel h1 { font-size: clamp(2.6rem, 6vw, 4.3rem); line-height: 1; overflow-wrap: anywhere; }
   .analysis-heading p, .analysis-panel p { margin-top: .45rem; color: var(--muted-foreground); font-size: .9rem; }
   .analysis-text-action { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--primary); font-weight: 650; text-decoration: underline; text-underline-offset: .26em; cursor: pointer; }
+  .analysis-session-actions { display: flex; flex-wrap: wrap; gap: 0 1rem; }
+  .analysis-session-notice { margin-block: 0 1rem; color: var(--muted-foreground); font-size: .86rem; }
+  .import-note .analysis-text-action { overflow-wrap: anywhere; }
   .analysis-tabs {
     position: relative;
     isolation: isolate;

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ArrowRight, Braces, Copy, Rows3, SquareDashed } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent } from "react";
 import type { ColumnProfile, CsvPreview } from "../csv/preview";
-import { getDataset, getServerDataset, subscribeToDataset } from "./dataset-session";
+import { clearDataset, getDatasetSession, getServerDataset, subscribeToDataset, type DatasetSession } from "./dataset-session";
 import { signalAnalysisReady } from "./transition";
 
 const tabs = ["Data Quality", "Dataset", "Charts", "Agent Prompt"];
@@ -203,13 +203,27 @@ function AgentPrompt({ dataset }: { dataset: CsvPreview }) {
 }
 
 export function AnalysisWorkspace() {
-  const dataset = useSyncExternalStore(subscribeToDataset, getDataset, getServerDataset);
+  const session = useSyncExternalStore(subscribeToDataset, getDatasetSession, getServerDataset);
+  useEffect(() => {
+    if (session) signalAnalysisReady();
+  }, [session]);
+
+  if (!session) return (
+    <section className="analysis-panel">
+      <h1>Open a dataset to start</h1>
+      <p>Choose a file to begin. The latest dataset preview and analysis are saved in this browser when storage is available.</p>
+      <Link className="primary-upload" href="/#dataset">Go to upload</Link>
+    </section>
+  );
+
+  return <DatasetAnalysis key={session.revision} session={session} />;
+}
+
+function DatasetAnalysis({ session }: { session: DatasetSession }) {
+  const { dataset } = session;
+  const [clearError, setClearError] = useState(false);
   const [tab, setTab] = useState(0);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
-
-  useEffect(() => {
-    if (dataset) signalAnalysisReady();
-  }, [dataset]);
 
   function selectTab(index: number) {
     setTab(index);
@@ -224,20 +238,19 @@ export function AnalysisWorkspace() {
     selectTab(target);
   }
 
-  if (!dataset) return (
-    <section className="analysis-panel">
-      <h1>Open a dataset to start</h1>
-      <p>Analysis stays in this browser tab. Choose a file to begin a new session.</p>
-      <Link className="primary-upload" href="/#dataset">Go to upload</Link>
-    </section>
-  );
-
   return (
     <>
       <header className="analysis-heading">
         <div><h1 title={dataset.name}>{dataset.name}</h1><p>{dataset.rowCount.toLocaleString()} rows · {dataset.columnCount.toLocaleString()} columns</p></div>
-        <Link href="/#dataset" className="analysis-text-action">Open another file</Link>
+        <div className="analysis-session-actions">
+          <Link href="/#dataset" className="analysis-text-action">Open another file</Link>
+          {session.saved && <button type="button" className="analysis-text-action" onClick={() => {
+            if (!clearDataset()) setClearError(true);
+          }}>Clear saved dataset</button>}
+        </div>
       </header>
+      {!session.saved && <p className="analysis-session-notice" role="status">This dataset could not be saved in this browser. Reloading will clear it.</p>}
+      {clearError && <p className="analysis-session-notice" role="alert">Browser storage could not be cleared. Try again or clear this site’s data in your browser settings.</p>}
       <div className="analysis-tabs" role="tablist" aria-label="Dataset analysis"
         style={{ "--analysis-tab-index": tab } as CSSProperties}>
         <canvas className="analysis-tab-pixels" aria-hidden="true" />

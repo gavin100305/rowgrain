@@ -1,8 +1,9 @@
 "use client";
 
-import { startTransition, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { startTransition, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import { setDataset } from "../analysis/dataset-session";
+import { getDatasetSession, getServerDataset, setDataset, subscribeToDataset } from "../analysis/dataset-session";
 import { transitionToAnalysis } from "../analysis/transition";
 import { UPLOAD_WAVE, UPLOAD_WAVE_MS, type UploadWaveOrigin } from "./upload-wave";
 import { FileUpload } from "./file-upload";
@@ -10,6 +11,7 @@ import { MAX_DATA_BYTES, type CsvPreview, type CsvReply } from "./preview";
 
 export function CsvWorkspace() {
   const router = useRouter();
+  const session = useSyncExternalStore(subscribeToDataset, getDatasetSession, getServerDataset);
   const worker = useRef<Worker | null>(null);
   const uploadCard = useRef<HTMLDivElement>(null);
   const dragDepth = useRef(0);
@@ -125,6 +127,11 @@ export function CsvWorkspace() {
           </p>
           {error && <p className="upload-error" role="alert">{error}</p>}
         </div>
+        {session && (
+          <p className="import-note">
+            <Link className="analysis-text-action" href="/analysis">Resume {session.dataset.name}</Link>
+          </p>
+        )}
         <p className="import-note">ZIPs can contain one CSV or XLSX. Excel uses the first sheet. Use the first row for headers.</p>
       </div>
     </section>
