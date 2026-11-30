@@ -1,8 +1,9 @@
 "use client";
 
 import { ArrowDownRight, Check, Copy, FileSpreadsheet } from "lucide-react";
-import { animate, motion, MotionConfig, useMotionValue, useReducedMotion, useTransform } from "motion/react";
+import { MotionConfig } from "motion/react";
 import { type RefObject, useEffect, useRef, useState } from "react";
+import { ChartNumber } from "./bklit/chart-number";
 import { PieChart } from "./bklit/pie-chart";
 import { PieSlice } from "./bklit/pie-slice";
 
@@ -55,24 +56,6 @@ function useSpotlight(card: RefObject<HTMLElement | null>, interval: number, sta
   }, [card, engaged, interval, start]);
 
   return step;
-}
-
-function ChartNumber({ value, percent }: { value: number; percent: boolean }) {
-  const displayed = useMotionValue(value);
-  const rounded = useTransform(displayed, (current) => Math.round(current));
-  const reducedMotion = useReducedMotion();
-
-  useEffect(() => {
-    if (reducedMotion) {
-      displayed.set(value);
-      return;
-    }
-
-    const animation = animate(displayed, value, { duration: .38, ease: "easeOut" });
-    return () => animation.stop();
-  }, [displayed, reducedMotion, value]);
-
-  return <strong><motion.span>{rounded}</motion.span>{percent && "%"}</strong>;
 }
 
 export function FeatureDemo() {

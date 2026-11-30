@@ -795,10 +795,96 @@ html[data-theme-ripple]::view-transition {
       background-color: color-mix(in srgb, var(--primary) 7%, var(--card));
     }
   }
-  .analysis-bars { display: grid; gap: .65rem; max-width: 45rem; margin-block: 1.1rem .3rem; }
-  .analysis-bars > div { display: grid; grid-template-columns: 4.4rem minmax(0, 1fr) auto; align-items: center; gap: .6rem; font-size: .85rem; font-variant-numeric: tabular-nums; }
-  .analysis-bar-track { height: 1rem; background: var(--secondary); }
-  .analysis-bar-track span { display: block; height: 100%; background: var(--primary); }
+  .eda-workspace { display: grid; gap: .85rem; }
+  .eda-overview {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem 2rem;
+    padding: clamp(1.25rem, 3.5vw, 2.4rem);
+    background: #28211c;
+    color: #f8f4eb;
+  }
+  .eda-overview h2 { font-size: clamp(2.3rem, 5vw, 3.8rem); }
+  .eda-overview dl { display: flex; flex-wrap: wrap; gap: .75rem 2rem; }
+  .eda-overview dl div { padding-inline-start: .85rem; border-inline-start: 1px solid #725c4d; }
+  .eda-overview dt { color: #e3d2c3; font-size: .8rem; }
+  .eda-overview dd { font-size: 1.55rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .eda-findings, .eda-chart-card { min-width: 0; border: 1px solid var(--border); background: var(--card); }
+  .eda-findings { padding: clamp(1rem, 3vw, 1.65rem); }
+  .eda-findings h3, .eda-chart-card h3 { font-size: clamp(1.5rem, 3vw, 2rem); line-height: 1.12; }
+  .eda-chart-card p { font-size: .82rem; }
+  .eda-findings ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: .55rem; margin-top: .85rem; }
+  .eda-findings li { display: flex; align-items: flex-start; gap: .55rem; padding: .7rem; background: var(--secondary); font-size: .86rem; line-height: 1.5; overflow-wrap: anywhere; }
+  .eda-findings li::before { content: ""; flex: 0 0 .38rem; height: .38rem; margin-top: .43rem; background: var(--primary); }
+  .eda-chart-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: clamp(.85rem, 2vw, 1.45rem); }
+  .eda-chart-card { padding: clamp(1rem, 2.4vw, 1.75rem); }
+  figure.eda-chart-card { display: grid; grid-template-rows: auto 1fr; grid-column: span 6; align-content: start; gap: 1.15rem; }
+  .eda-chart-grid > figure:nth-child(4n + 1) { grid-column: span 7; }
+  .eda-chart-grid > figure:nth-child(4n + 2) { grid-column: span 5; }
+  .eda-chart-grid > figure:nth-child(4n + 3) { grid-column: span 5; }
+  .eda-chart-grid > figure:nth-child(4n + 4) { grid-column: span 7; }
+  .eda-chart-grid > figure:nth-child(odd):last-child { grid-column: 1 / -1; }
+  .eda-chart-card figcaption { padding-bottom: .8rem; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+  .eda-chart-scope { display: block; margin-bottom: .45rem; color: var(--muted-foreground); font-size: .72rem; }
+  .eda-bar-plot { min-width: 0; align-self: start; }
+  .eda-bklit-bars { height: clamp(11rem, 22vw, 15rem); --chart-label: var(--muted-foreground); background: color-mix(in srgb, var(--secondary) 40%, var(--card)); }
+  .eda-chart-card[data-kind="missing"] .eda-bklit-bars { min-height: 14rem; }
+  .eda-chart-card[data-kind="coverage"] .eda-bklit-bars { height: 13rem; }
+  .eda-chart-card[data-kind="coverage"] [data-bar-count="1"] .eda-bklit-bars { height: 5rem; }
+  .eda-chart-card[data-kind="coverage"] [data-bar-count="2"] .eda-bklit-bars { height: 8rem; }
+  .eda-chart-card[data-kind="coverage"] [data-bar-count="3"] .eda-bklit-bars { height: 10.5rem; }
+  .eda-line-readout, .eda-line-axis { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .3rem .75rem; color: var(--muted-foreground); font-size: .76rem; font-variant-numeric: tabular-nums; }
+  .eda-line-readout { min-height: 1.6rem; }
+  .eda-line-readout strong { color: var(--foreground); }
+  .eda-line-axis { border-top: 1px solid var(--border); padding-top: .45rem; }
+  .eda-scatter-art { height: 190px; }
+  .eda-scatter-art text { fill: var(--muted-foreground); font-size: .69rem; font-variant-numeric: tabular-nums; }
+  .eda-line-readout, .eda-line-axis { overflow-wrap: anywhere; }
+  .eda-radar-art { width: min(100%, 17rem); margin-inline: auto; --chart-label: var(--muted-foreground); }
+  .eda-radar-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: .35rem 1rem; }
+  .eda-radar-legend li { display: flex; align-items: center; gap: .38rem; min-width: 0; font-size: .78rem; overflow-wrap: anywhere; }
+  .eda-radar-legend .eda-donut-swatch { flex-shrink: 0; }
+  .eda-radar-values { margin-top: .65rem; overflow-wrap: anywhere; }
+  .eda-funnel-plot { display: grid; gap: .75rem; min-width: 0; }
+  .eda-funnel-art { height: 13rem; min-width: 0; }
+  .eda-funnel-stages li { display: grid; grid-template-columns: .48rem minmax(0, 1fr) auto minmax(3.5rem, auto); gap: .55rem; align-items: center; padding-block: .4rem; border-top: 1px solid var(--border); font-size: .8rem; overflow-wrap: anywhere; }
+  .eda-funnel-share { color: var(--muted-foreground); font-variant-numeric: tabular-nums; text-align: end; }
+  .eda-chart-values { margin-top: .55rem; color: var(--muted-foreground); font-size: .82rem; }
+  .eda-chart-values summary { width: fit-content; min-height: 44px; padding-block: .75rem; cursor: pointer; }
+  .eda-chart-values dl div { display: flex; justify-content: space-between; gap: .75rem; padding-block: .4rem; border-top: 1px solid var(--border); }
+  .eda-chart-values dt { overflow-wrap: anywhere; }
+  .eda-chart-values dd { color: var(--foreground); font-variant-numeric: tabular-nums; }
+  .eda-donut { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .8fr); gap: clamp(.75rem, 3vw, 2rem); align-items: center; min-height: 12rem; }
+  .eda-donut-chart { position: relative; width: min(100%, 15.5rem); min-width: 0; aspect-ratio: 1; margin-inline: auto; }
+  .eda-donut-chart::before { position: absolute; inset: 0; content: ""; border: 1px dashed color-mix(in srgb, var(--primary) 28%, var(--border)); border-radius: 50%; pointer-events: none; }
+  .eda-donut-center { position: absolute; inset: 0; display: grid; place-content: center; gap: .35rem; text-align: center; pointer-events: none; }
+  .eda-donut-center strong { font: 400 clamp(1.1rem, 3.5vw, 2.8rem)/.9 var(--font-heading), Georgia, serif; font-variant-numeric: tabular-nums; }
+  .eda-donut-center > span { color: var(--muted-foreground); font-size: .7rem; text-transform: capitalize; }
+  .eda-donut ul { display: grid; gap: .28rem; }
+  .eda-donut button { display: grid; width: 100%; grid-template-columns: .48rem minmax(0, 1fr) auto; align-items: center; gap: .45rem; min-height: 44px; padding: .32rem .35rem; border-top: 1px solid var(--border); text-align: start; font-size: .82rem; text-transform: capitalize; cursor: pointer; overflow-wrap: anywhere; }
+  .eda-donut-swatch { width: .48rem; height: .48rem; }
+  .eda-donut button strong { font-variant-numeric: tabular-nums; }
+  .eda-donut button[data-active="true"] { background: color-mix(in srgb, var(--primary) 10%, var(--card)); border-color: var(--primary); }
+  .eda-bklit-bars [data-bar-index][data-active] rect { filter: drop-shadow(0 3px 4px rgb(0 0 0 / 30%)); }
+  @media (min-width: 44.01rem) {
+    .eda-chart-grid > figure:nth-child(odd):last-child { grid-template: auto / minmax(12rem, .55fr) minmax(0, 1.45fr); align-items: start; column-gap: 2rem; }
+    .eda-chart-grid > figure:nth-child(odd):last-child figcaption { border-bottom: 0; }
+  }
+  @media (max-width: 44rem) {
+    .eda-chart-grid { grid-template-columns: minmax(0, 1fr); }
+    .eda-chart-grid > figure:nth-child(n) { grid-column: 1; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .eda-overview, .eda-findings, .eda-chart-grid { animation: quality-card-enter 560ms cubic-bezier(.24, .68, .25, 1) backwards; }
+    .eda-donut-art { animation: distribution-enter 780ms cubic-bezier(.16, 1, .3, 1) 110ms both; }
+    .eda-donut button { transition: background-color 190ms ease-out, border-color 190ms ease-out; }
+    .eda-bklit-bars [data-bar-index] { transition: translate 190ms cubic-bezier(.2, .7, .3, 1); }
+    .eda-bklit-bars [data-bar-index][data-active] { translate: 0 -2px; }
+    .eda-chart-grid { animation-delay: 100ms; }
+    .eda-findings { animation-delay: 200ms; }
+  }
   .analysis-prompt { width: 100%; min-height: 14rem; padding: .85rem; margin-top: 1rem; border: 1px solid var(--border); border-radius: .35rem; background: var(--background); font: .85rem/1.55 ui-monospace, monospace; resize: vertical; }
 }
 

@@ -5,6 +5,7 @@ import { ArrowRight, Braces, ChevronDown, Copy, Rows3, SquareDashed } from "luci
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent } from "react";
 import type { ColumnProfile, CsvPreview } from "../csv/preview";
 import { clearDataset, getDatasetSession, getServerDataset, subscribeToDataset, type DatasetSession } from "./dataset-session";
+import { ChartsWorkspace } from "./charts-workspace";
 import { ColumnPicker } from "./column-picker";
 import { ColumnDistribution } from "./column-distribution";
 import { signalAnalysisReady } from "./transition";
@@ -201,32 +202,6 @@ function DatasetView({ dataset }: { dataset: CsvPreview }) {
   );
 }
 
-function Charts({ dataset }: { dataset: CsvPreview }) {
-  const [index, setIndex] = useState(0);
-  const column = dataset.columns[index];
-  const rows = [
-    ["Missing", dataset.rowCount - column.present],
-    ...Object.entries(column.types),
-  ] as [string, number][];
-  return (
-    <>
-      <h2>Column makeup</h2>
-      <div className="analysis-controls">
-        <label>Column <select value={index} onChange={(event) => setIndex(Number(event.target.value))}>
-          {dataset.columns.map((column, position) => <option key={position} value={position}>{position + 1}. {column.name}</option>)}
-        </select></label>
-        <p>Value types and missing cells across all {dataset.rowCount.toLocaleString()} rows.</p>
-      </div>
-      <figure aria-label="Column makeup bar chart" className="analysis-bars">
-        {rows.map(([label, count]) => {
-          const percent = dataset.rowCount ? count / dataset.rowCount * 100 : 0;
-          return <div key={label}><span>{label}</span><div className="analysis-bar-track" aria-hidden="true"><span style={{ width: `${percent}%` }} /></div><span>{count.toLocaleString()} · {Math.round(percent)}%</span></div>;
-        })}
-      </figure>
-    </>
-  );
-}
-
 function AgentPrompt({ dataset }: { dataset: CsvPreview }) {
   const [status, setStatus] = useState("");
   const { missing, mixed } = summarize(dataset);
@@ -318,11 +293,11 @@ function DatasetAnalysis({ session }: { session: DatasetSession }) {
         ))}
       </div>
       {tabs.map((label, index) => (
-        <section key={label} className={index < 2 ? "analysis-panel analysis-card-panel" : "analysis-panel"} role="tabpanel" id={`analysis-panel-${index}`} aria-labelledby={`analysis-tab-${index}`} hidden={tab !== index} tabIndex={0}>
+        <section key={label} className={index < 3 ? "analysis-panel analysis-card-panel" : "analysis-panel"} role="tabpanel" id={`analysis-panel-${index}`} aria-labelledby={`analysis-tab-${index}`} hidden={tab !== index} tabIndex={0}>
           {tab === index && [
             <DataQuality key="quality" dataset={dataset} openDataset={() => selectTab(1)} />,
             <DatasetView key="dataset" dataset={dataset} />,
-            <Charts key="charts" dataset={dataset} />,
+            <ChartsWorkspace key="charts" dataset={dataset} />,
             <AgentPrompt key="prompt" dataset={dataset} />,
           ][index]}
         </section>
