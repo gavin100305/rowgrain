@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent } from "react";
 import type { ColumnProfile, CsvPreview } from "../csv/preview";
 import { getDataset, getServerDataset, subscribeToDataset } from "./dataset-session";
 import { signalAnalysisReady } from "./transition";
@@ -180,7 +180,9 @@ export function AnalysisWorkspace() {
         <div><h1 title={dataset.name}>{dataset.name}</h1><p>{dataset.rowCount.toLocaleString()} rows · {dataset.columnCount.toLocaleString()} columns</p></div>
         <Link href="/#dataset" className="analysis-text-action">Open another file</Link>
       </header>
-      <div className="analysis-tabs" role="tablist" aria-label="Dataset analysis">
+      <div className="analysis-tabs" role="tablist" aria-label="Dataset analysis"
+        style={{ "--analysis-tab-index": tab } as CSSProperties}>
+        <canvas className="analysis-tab-rim" aria-hidden="true" />
         {tabs.map((label, index) => (
           <button type="button" key={label} role="tab" id={`analysis-tab-${index}`} aria-selected={tab === index}
             aria-controls={`analysis-panel-${index}`} tabIndex={tab === index ? 0 : -1}
