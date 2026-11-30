@@ -17,6 +17,7 @@ export type CsvPreview = {
   headers: string[];
   rows: string[][];
   unevenRows: number;
+  duplicateRows: number;
   columns: ColumnProfile[];
 };
 

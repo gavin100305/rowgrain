@@ -91,15 +91,25 @@ self.onmessage = async ({ data: file }: MessageEvent<File>) => {
     if (!file.size || file.size > MAX_DATA_BYTES) throw new Error("Choose a nonempty dataset up to 50 MB.");
     const source = /\.zip$/i.test(file.name) ? await openArchive(file) : file;
     const preview: CsvPreview = {
-      name: source.name, rowCount: 0, columnCount: 0, headers: [], rows: [], unevenRows: 0, columns: [],
+      name: source.name, rowCount: 0, columnCount: 0, headers: [], rows: [], unevenRows: 0, duplicateRows: 0, columns: [],
     };
+
+    const seenRows = new Set<string>();
+    function addRow(row: string[]) {
+      if (preview.columnCount) {
+        const key = JSON.stringify(row);
+        if (seenRows.has(key)) preview.duplicateRows++;
+        else seenRows.add(key);
+      }
+      profileRow(preview, row);
+    }
 
     if (/\.xlsx$/i.test(source.name)) {
       await checkWorkbook(source);
       const { readSheet } = await import("read-excel-file/web-worker");
       const rows = await readSheet(source, 1, { parseNumber: (value) => value });
       for (const row of rows) {
-        profileRow(preview, row.map((cell) => cell instanceof Date ? cell.toISOString() : String(cell ?? "")));
+        addRow(row.map((cell) => cell instanceof Date ? cell.toISOString() : String(cell ?? "")));
       }
     } else {
       let text: string;
@@ -119,7 +129,7 @@ self.onmessage = async ({ data: file }: MessageEvent<File>) => {
             parser.abort();
             return;
           }
-          profileRow(preview, data);
+          addRow(data);
         },
       });
       if (malformed) throw new Error("The CSV has an unclosed quoted field. Check the file and try again.");
