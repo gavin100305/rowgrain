@@ -270,11 +270,9 @@
     grid-row: span 2;
     display: flex;
     flex-direction: column;
-    background: #2d201d;
-    color: #fff4e8;
+    background: color-mix(in srgb, var(--primary) 8%, var(--card));
+    color: var(--foreground);
   }
-  .profile-feature header p { color: #e3c7b8; }
-  .profile-feature :focus-visible { outline-color: #ffbda5; }
   .distribution-figure { display: grid; flex: 1; align-content: center; gap: 1rem; margin-top: 1.1rem; }
   .distribution-dial {
     position: relative;
@@ -286,17 +284,17 @@
     position: absolute;
     inset: 1px;
     content: "";
-    border: 1px dashed #a37969;
+    border: 1px dashed color-mix(in srgb, var(--primary) 35%, var(--border));
     border-radius: 50%;
     opacity: .7;
     pointer-events: none;
   }
   .distribution-center { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: .3rem; pointer-events: none; }
-  .distribution-center strong { color: #fff4e8; font-family: var(--font-heading), Georgia, serif; font-size: clamp(3rem, 6vw, 4.65rem); line-height: .85; font-weight: 400; font-variant-numeric: tabular-nums; }
-  .distribution-center > span { color: #e6c5b7; font-size: .76rem; }
+  .distribution-center strong { color: var(--foreground); font-family: var(--font-heading), Georgia, serif; font-size: clamp(3rem, 6vw, 4.65rem); line-height: .85; font-weight: 400; font-variant-numeric: tabular-nums; }
+  .distribution-center > span { color: var(--muted-foreground); font-size: .76rem; }
   .distribution-legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .25rem .85rem; }
-  .distribution-legend button { display: grid; grid-template-columns: .55rem 1fr auto; align-items: center; text-align: left; gap: .5rem; min-height: 2.8rem; padding: .3rem .5rem; border-top: 1px solid #755147; color: #f6dfd3; font-size: .83rem; cursor: pointer; }
-  .distribution-legend button[data-active="true"] { background: #49322c; border-color: #d3977f; }
+  .distribution-legend button { display: grid; grid-template-columns: .55rem 1fr auto; align-items: center; text-align: left; gap: .5rem; min-height: 2.8rem; padding: .3rem .5rem; border-top: 1px solid var(--border); color: var(--foreground); font-size: .83rem; cursor: pointer; }
+  .distribution-legend button[data-active="true"] { background: color-mix(in srgb, var(--primary) 14%, var(--card)); border-color: var(--primary); }
   .distribution-swatch { width: .55rem; height: .55rem; }
   .distribution-legend strong { font-variant-numeric: tabular-nums; }
 
@@ -337,23 +335,21 @@
     padding-block: clamp(1.75rem, 4vw, 3.25rem);
   }
   .closing-action {
-    --closing-ink: #f8f4eb;
-    --closing-paper: #28211c;
-    --closing-accent: #ff9578;
+    --closing-paper: color-mix(in srgb, var(--primary) 8%, var(--card));
     display: grid;
     grid-template-columns: 1.5rem minmax(0, 1fr) 1.5rem;
     align-items: center;
     gap: clamp(.5rem, 2.5vw, 1.5rem);
     padding: clamp(1.5rem, 4vw, 2.5rem) clamp(.875rem, 4vw, 2.5rem);
     background: var(--closing-paper);
-    color: var(--closing-ink);
+    color: var(--foreground);
     text-align: center;
   }
   .closing-action .brand-pixels {
     width: 1.25rem;
     height: 1.25rem;
     justify-self: center;
-    background: var(--closing-accent);
+    background: var(--primary);
   }
   .closing-copy h2 {
     font-size: clamp(1.55rem, 3.25vw, 2.6rem);
@@ -361,7 +357,7 @@
   }
   .closing-copy p {
     margin: .5rem auto 0;
-    color: #e3d2c3;
+    color: var(--muted-foreground);
     font-size: .875rem;
     line-height: 1.5;
     text-wrap: balance;
@@ -369,11 +365,11 @@
   .closing-action > svg {
     width: 1.5rem;
     height: 1.5rem;
-    color: var(--closing-accent);
+    color: var(--primary);
   }
-  .closing-action:is(:hover, :focus-visible) { background: #372a22; }
+  .closing-action:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--primary) 14%, var(--card)); }
   .closing-action:focus-visible { outline-offset: 4px; }
-  .closing-action:active { background: #433227; }
+  .closing-action:active { background: color-mix(in srgb, var(--primary) 20%, var(--card)); }
 
   .site-footer { padding-block: 1.1rem 1.4rem; color: var(--muted-foreground); font-size: .84rem; }
   .site-footer a { display: inline-flex; align-items: center; min-height: 44px; color: var(--foreground); font-weight: 650; text-decoration: underline wavy var(--primary); text-underline-offset: .34em; }
