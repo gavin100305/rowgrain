@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ArrowRight, Braces, Copy, Rows3, SquareDashed } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent } from "react";
 import type { ColumnProfile, CsvPreview } from "../csv/preview";
 import { getDataset, getServerDataset, subscribeToDataset } from "./dataset-session";
@@ -21,24 +22,81 @@ function summarize(dataset: CsvPreview) {
 
 function DataQuality({ dataset, openDataset }: { dataset: CsvPreview; openDataset: () => void }) {
   const { missing, mixed } = summarize(dataset);
+  const cellCount = dataset.rowCount * dataset.columns.length;
+  const filled = cellCount - missing;
+  const completeness = cellCount ? filled / cellCount : 0;
+  const formatPercent = new Intl.NumberFormat(undefined, {
+    style: "percent",
+    maximumFractionDigits: 1,
+  });
+  const missingColumns = dataset.columns
+    .map((column, index) => ({ name: column.name, count: dataset.rowCount - column.present, index }))
+    .filter(({ count }) => count > 0)
+    .sort((a, b) => b.count - a.count);
   const issues = [
-    [missing, "Missing cells", "Blank or whitespace-only values"],
-    [dataset.duplicateRows, "Duplicate rows", "Exact matches after the first occurrence"],
-    [mixed, "Mixed-type columns", "Columns with more than one inferred value type"],
-    [dataset.unevenRows, "Uneven rows", "Rows with a different field count than the header"],
+    [missing, "Missing cells", "Blank or whitespace-only values", SquareDashed],
+    [dataset.duplicateRows, "Duplicate rows", "Exact matches after the first occurrence", Copy],
+    [mixed, "Mixed-type columns", "More than one inferred value type", Braces],
+    [dataset.unevenRows, "Uneven rows", "Field count differs from the header", Rows3],
   ] as const;
   return (
-    <>
-      <h2>Data quality at a glance</h2>
-      <dl className="analysis-metrics">
-        {issues.map(([total, label, description]) => (
-          <div key={label}>
-            <dt>{label}</dt><dd><strong>{total.toLocaleString()}</strong><p>{description}</p></dd>
+    <div className="data-quality">
+      <header className="quality-overview">
+        <div>
+          <h2>Data quality</h2>
+          <p>{cellCount
+            ? `${filled.toLocaleString()} of ${cellCount.toLocaleString()} cells contain a value.`
+            : "This file contains no data rows to check."}</p>
+        </div>
+        {cellCount > 0 && (
+          <div className="quality-completeness">
+            <div><span>Cell completeness</span><strong>{formatPercent.format(completeness)}</strong></div>
+            <meter min={0} max={1} value={completeness} aria-label="Cell completeness" />
+          </div>
+        )}
+      </header>
+      <dl className="quality-checks">
+        {issues.map(([total, label, description, Icon]) => (
+          <div key={label} data-has-issues={total > 0}>
+            <dt><Icon size={18} aria-hidden="true" />{label}</dt>
+            <dd><strong>{total.toLocaleString()}</strong></dd>
+            <dd>{description}</dd>
           </div>
         ))}
       </dl>
-      <button type="button" className="analysis-text-action" onClick={openDataset}>Inspect rows and columns</button>
-    </>
+      <section className="quality-columns" aria-labelledby="quality-columns-title">
+        <div className="quality-columns-heading">
+          <h3 id="quality-columns-title">Missing values by column</h3>
+          {missingColumns.length > 0 && (
+            <p>{missingColumns.length > 5
+              ? `Top 5 of ${missingColumns.length.toLocaleString()} affected columns`
+              : `${missingColumns.length.toLocaleString()} affected ${missingColumns.length === 1 ? "column" : "columns"}`}
+              {" · "}{dataset.rowCount.toLocaleString()} rows</p>
+          )}
+          <button type="button" className="quality-inspect" onClick={openDataset}>
+            Inspect rows and columns <ArrowRight size={16} aria-hidden="true" />
+          </button>
+        </div>
+        {missingColumns.length > 0 ? (
+          <ul className="quality-column-list">
+            {missingColumns.slice(0, 5).map(({ name, count, index }) => {
+              const share = count / dataset.rowCount;
+              const shareLabel = share < .001 ? "<0.1%" : share > .999 && share < 1 ? ">99.9%" : formatPercent.format(share);
+              return (
+                <li key={index}>
+                  <span className="quality-column-name">{name}</span>
+                  <strong className="quality-column-share">{shareLabel}<span className="sr-only"> of rows missing</span></strong>
+                  <span className="quality-column-track" aria-hidden="true">
+                    <span style={{ width: `${share * 100}%` }} />
+                  </span>
+                  <span className="quality-column-count">{count.toLocaleString()} missing</span>
+                </li>
+              );
+            })}
+          </ul>
+        ) : <p className="quality-columns-empty">{cellCount ? "Every column has a value in every row." : "Upload a file with data rows to check column completeness."}</p>}
+      </section>
+    </div>
   );
 }
 
@@ -190,7 +248,7 @@ export function AnalysisWorkspace() {
         ))}
       </div>
       {tabs.map((label, index) => (
-        <section key={label} className="analysis-panel" role="tabpanel" id={`analysis-panel-${index}`} aria-labelledby={`analysis-tab-${index}`} hidden={tab !== index} tabIndex={0}>
+        <section key={label} className={index === 0 ? "analysis-panel quality-panel" : "analysis-panel"} role="tabpanel" id={`analysis-panel-${index}`} aria-labelledby={`analysis-tab-${index}`} hidden={tab !== index} tabIndex={0}>
           {tab === index && [
             <DataQuality key="quality" dataset={dataset} openDataset={() => selectTab(1)} />,
             <DatasetView key="dataset" dataset={dataset} />,
