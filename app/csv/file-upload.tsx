@@ -1,15 +1,16 @@
 "use client";
 
 import { useRef } from "react";
-import { Check, Upload } from "lucide-react";
+import { Upload } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
+import type { CsvPreview } from "./preview";
 
 // Adapted from Aceternity UI File Upload. The workspace handles drag and drop.
 export function FileUpload({ onChange, dragging, busy, ready }: {
   onChange: (files: FileList) => void;
   dragging: boolean;
   busy: boolean;
-  ready: boolean;
+  ready: CsvPreview | null;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const reduced = useReducedMotion();
@@ -26,7 +27,18 @@ export function FileUpload({ onChange, dragging, busy, ready }: {
           event.currentTarget.value = "";
         }}
       />
-      <motion.button
+      {ready ? (
+        <div className="upload-handoff">
+          <div className="upload-handoff-copy" role="status">
+            <p className="upload-handoff-title">Dataset ready</p>
+            <p className="upload-handoff-facts">
+              <span className="upload-handoff-name" title={ready.name}>{ready.name}</span>
+              <span>{ready.rowCount.toLocaleString()} rows · {ready.columnCount.toLocaleString()} columns</span>
+            </p>
+            <p className="upload-handoff-next">Opening analysis…</p>
+          </div>
+        </div>
+      ) : <motion.button
         type="button"
         className="upload-zone-button"
         disabled={busy}
@@ -45,12 +57,12 @@ export function FileUpload({ onChange, dragging, busy, ready }: {
             variants={{ idle: { x: 0, y: 0 }, lift: { x: reduced ? 0 : 10, y: reduced ? 0 : -10 } }}
             transition={{ type: "spring", stiffness: 390, damping: 27 }}
           >
-            {ready && !busy ? <Check size={24} /> : <Upload size={24} strokeWidth={1.6} />}
+            <Upload size={24} strokeWidth={1.6} />
           </motion.span>
         </span>
         <span className="upload-zone-title">{dragging ? "Drop your dataset here" : "Drag your dataset here"}</span>
         <span className="upload-browse">{busy ? "Reading file…" : "Browse files"}</span>
-      </motion.button>
+      </motion.button>}
     </div>
   );
 }
