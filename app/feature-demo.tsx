@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowDownRight, Check, Copy, FileSpreadsheet } from "lucide-react";
-import { MotionConfig } from "motion/react";
+import { animate, motion, MotionConfig, useMotionValue, useReducedMotion, useTransform } from "motion/react";
 import { type RefObject, useEffect, useRef, useState } from "react";
 import { PieChart } from "./bklit/pie-chart";
 import { PieSlice } from "./bklit/pie-slice";
@@ -57,6 +57,24 @@ function useSpotlight(card: RefObject<HTMLElement | null>, interval: number, sta
   return step;
 }
 
+function ChartNumber({ value, percent }: { value: number; percent: boolean }) {
+  const displayed = useMotionValue(value);
+  const rounded = useTransform(displayed, (current) => Math.round(current));
+  const reducedMotion = useReducedMotion();
+
+  useEffect(() => {
+    if (reducedMotion) {
+      displayed.set(value);
+      return;
+    }
+
+    const animation = animate(displayed, value, { duration: .38, ease: "easeOut" });
+    return () => animation.stop();
+  }, [displayed, reducedMotion, value]);
+
+  return <strong><motion.span>{rounded}</motion.span>{percent && "%"}</strong>;
+}
+
 export function FeatureDemo() {
   const [selection, setSelection] = useState<number | null>(null);
   const [hovered, setHovered] = useState<number | null>(null);
@@ -97,8 +115,8 @@ export function FeatureDemo() {
               ))}
               </PieChart>
             </MotionConfig>
-            <div className="distribution-center" key={region?.label ?? "total"} aria-hidden="true">
-              <strong>{region ? `${Math.round(region.value / totalOrders * 100)}%` : totalOrders}</strong>
+            <div className="distribution-center" aria-hidden="true">
+              <ChartNumber value={region ? Math.round(region.value / totalOrders * 100) : totalOrders} percent={region !== null} />
               <span>{region ? `${region.label} · ${region.value} orders` : "sample orders"}</span>
             </div>
           </div>

@@ -275,7 +275,7 @@
   }
   .distribution-center { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: .3rem; pointer-events: none; }
   .distribution-center strong { color: #fff4e8; font-family: var(--font-heading), Georgia, serif; font-size: clamp(3rem, 6vw, 4.65rem); line-height: .85; font-weight: 400; font-variant-numeric: tabular-nums; }
-  .distribution-center span { color: #e6c5b7; font-size: .76rem; }
+  .distribution-center > span { color: #e6c5b7; font-size: .76rem; }
   .distribution-legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .25rem .85rem; }
   .distribution-legend button { display: grid; grid-template-columns: .55rem 1fr auto; align-items: center; text-align: left; gap: .5rem; min-height: 2.8rem; padding: .3rem .5rem; border-top: 1px solid #755147; color: #f6dfd3; font-size: .83rem; cursor: pointer; }
   .distribution-legend button[data-active="true"] { background: #49322c; border-color: #d3977f; }
@@ -387,7 +387,6 @@
     .import-card[data-loading="true"] .upload-tile { animation: pixel-read .8s ease-in-out infinite alternate; }
     .upload-tile:has(.lucide-check) { animation: pixel-resolve 440ms cubic-bezier(.16, 1, .3, 1) backwards; }
     .profile-feature[data-entered] .distribution-chart { animation: distribution-enter 780ms cubic-bezier(.16, 1, .3, 1) both; }
-    .distribution-center { animation: distribution-number 240ms ease-out both; }
     .distribution-legend button { transition: background-color 190ms ease-out, border-color 190ms ease-out; }
     .example-table tbody tr { transition: transform 340ms cubic-bezier(.18, .85, .3, 1), background-color 220ms ease-out, box-shadow 280ms ease-out; }
     .example-table tbody tr[data-active="true"] { transform: translate(4px, -2px); box-shadow: 0 3px 8px color-mix(in srgb, var(--foreground) 12%, transparent); }
@@ -468,10 +467,6 @@ html[data-theme-ripple]::view-transition {
 @keyframes distribution-enter {
   from { transform: scale(.87) rotate(-15deg); opacity: .5; }
   to { transform: scale(1) rotate(0); opacity: 1; }
-}
-@keyframes distribution-number {
-  from { transform: translateY(4px); opacity: .55; }
-  to { transform: translateY(0); opacity: 1; }
 }
 @keyframes csv-row-enter {
   from { transform: translateX(8px); opacity: .45; }
