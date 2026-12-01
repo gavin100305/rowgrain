@@ -245,6 +245,9 @@
   .format-strip { display: flex; flex-wrap: wrap; justify-content: center; gap: .45rem; margin-top: 1rem; color: var(--muted-foreground); font-size: .75rem; }
   .format-strip span { border: 1px solid var(--border); padding: .16rem .44rem; }
   .import-status { display: flex; align-items: center; justify-content: center; gap: .35rem; margin-top: .65rem; color: var(--primary); font-size: .86rem; overflow-wrap: anywhere; }
+  .import-progress { display: flex; align-items: center; gap: .65rem; width: min(100%, 23rem); margin-top: .4rem; color: var(--foreground); font-size: .8rem; font-variant-numeric: tabular-nums; }
+  .import-progress progress { flex: 1; min-width: 0; height: .55rem; accent-color: var(--primary); }
+  .import-progress span { min-width: 4ch; text-align: end; }
   .import-status:empty { margin-top: 0; }
   .import-status a { text-decoration: underline; text-underline-offset: .15em; }
   .import-note { margin-top: .65rem; color: var(--muted-foreground); font-size: .8rem; text-wrap: balance; }

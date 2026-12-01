@@ -1,7 +1,7 @@
 import Papa from "papaparse";
 import { BlobReader, ZipReader } from "@zip.js/zip.js";
 
-import { MAX_DATA_BYTES, PREVIEW_COLUMNS, PREVIEW_ROWS, type ColumnProfile, type CsvPreview, type CsvReply } from "./preview";
+import { datasetSizeError, MAX_DATA_BYTES, MAX_ZIPPED_CSV_BYTES, PREVIEW_COLUMNS, PREVIEW_ROWS, type ColumnProfile, type CsvPreview, type CsvWorkerMessage } from "./preview";
 
 const peek = (value: string) => value.length > 240 ? value.slice(0, 240) + "…" : value;
 
@@ -36,7 +36,80 @@ function profileRow(preview: CsvPreview, row: string[]) {
   });
 }
 
-async function openArchive(file: File) {
+const csvDelimiters = [",", ";", "\t"];
+
+async function createLargeCsvWriter(addRow: (row: string[]) => void, total: number, reportProgress: (percent: number) => void) {
+  const { parse } = await import("csv-parse/browser/esm");
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  let parser: ReturnType<typeof parse> | undefined;
+  let rejectWrite: ((error: Error) => void) | undefined;
+  let initialText = "";
+  let bytes = 0;
+  let lastPercent = 0;
+
+  async function feed(text: string, final = false) {
+    if (text.includes("\0")) throw new Error("This file doesn’t contain readable CSV text.");
+    if (!parser) {
+      initialText += text;
+      // Give delimiter detection a bounded sample even if a record spans chunks.
+      if (!final && initialText.length < 64 * 1024) return;
+      const sample = Papa.parse(initialText.slice(0, 64 * 1024), {
+        delimitersToGuess: csvDelimiters, preview: 10, skipEmptyLines: "greedy",
+      });
+      parser = parse({
+        delimiter: sample.meta.delimiter || ",",
+        relax_column_count: true,
+        max_record_size: 8 * 1024 * 1024,
+        on_record(row: string[]) {
+          if (row.some((value) => value.trim())) addRow(row);
+          return null;
+        },
+      });
+      parser.on("error", (error: Error) => rejectWrite?.(error));
+      text = initialText;
+      initialText = "";
+    }
+    const stream = parser;
+    try {
+      await new Promise<void>((resolve, reject) => {
+        rejectWrite = reject;
+        if (final) stream.end(text, "utf8", resolve);
+        else stream.write(text, "utf8", (error) => error ? reject(error) : resolve());
+      });
+    } finally {
+      rejectWrite = undefined;
+    }
+  }
+
+  function decode(chunk?: Uint8Array<ArrayBuffer>) {
+    try {
+      return decoder.decode(chunk, { stream: !!chunk });
+    } catch {
+      throw new Error("Save the CSV as UTF-8 and try again.");
+    }
+  }
+
+  return new WritableStream<Uint8Array<ArrayBuffer>>({
+    async write(chunk) {
+      bytes += chunk.byteLength;
+      if (bytes > MAX_ZIPPED_CSV_BYTES) throw new Error("The extracted CSV must be 512 MiB or smaller.");
+      await feed(decode(chunk));
+      const percent = Math.min(99, Math.floor(bytes / total * 100));
+      if (percent > lastPercent) {
+        lastPercent = percent;
+        reportProgress(percent);
+      }
+    },
+    close() {
+      return feed(decode(), true);
+    },
+    abort() {
+      parser?.destroy();
+    },
+  });
+}
+
+async function openArchive(file: File, addRow: (row: string[]) => void, reportProgress: (percent: number) => void) {
   const archive = new ZipReader(new BlobReader(file));
   try {
     const tables = [];
@@ -48,19 +121,27 @@ async function openArchive(file: File) {
     const [entry] = tables;
     if (tables.length !== 1) throw new Error("A ZIP must contain exactly one CSV or XLSX file.");
     if (entry.encrypted) throw new Error("Choose a ZIP without password protection.");
-    if (entry.uncompressedSize > MAX_DATA_BYTES) throw new Error("The extracted dataset must be 50 MB or smaller.");
+    const name = entry.filename.split("/").pop() || entry.filename;
+    if (/\.csv$/i.test(name) && entry.uncompressedSize > MAX_DATA_BYTES) {
+      if (entry.uncompressedSize > MAX_ZIPPED_CSV_BYTES) throw new Error("The extracted CSV must be 512 MiB or smaller.");
+      reportProgress(0);
+      const writer = await createLargeCsvWriter(addRow, entry.uncompressedSize, reportProgress);
+      await entry.getData(writer, { useWebWorkers: false, checkSignature: true });
+      return name;
+    }
+    if (entry.uncompressedSize > MAX_DATA_BYTES) throw new Error("The extracted XLSX must be 50 MiB or smaller.");
 
     const chunks: BlobPart[] = [];
     let bytes = 0;
     const writer = new WritableStream<Uint8Array>({
       write(chunk) {
         bytes += chunk.byteLength;
-        if (bytes > MAX_DATA_BYTES) throw new Error("The extracted dataset must be 50 MB or smaller.");
+        if (bytes > MAX_DATA_BYTES) throw new Error("The extracted dataset must be 50 MiB or smaller.");
         chunks.push(chunk.slice());
       },
     });
     await entry.getData(writer, { useWebWorkers: false, checkSignature: true });
-    return new File(chunks, entry.filename.split("/").pop() || entry.filename);
+    return new File(chunks, name);
   } finally {
     await archive.close();
   }
@@ -72,11 +153,11 @@ async function checkWorkbook(file: File) {
     let expandedSize = 0;
     for await (const entry of archive.getEntriesGenerator()) {
       if (entry.directory) continue;
-      if (expandedSize + entry.uncompressedSize > MAX_DATA_BYTES) throw new Error("The expanded workbook must be 50 MB or smaller.");
+      if (expandedSize + entry.uncompressedSize > MAX_DATA_BYTES) throw new Error("The expanded workbook must be 50 MiB or smaller.");
       await entry.getData(new WritableStream<Uint8Array>({
         write(chunk) {
           expandedSize += chunk.byteLength;
-          if (expandedSize > MAX_DATA_BYTES) throw new Error("The expanded workbook must be 50 MB or smaller.");
+          if (expandedSize > MAX_DATA_BYTES) throw new Error("The expanded workbook must be 50 MiB or smaller.");
         },
       }), { useWebWorkers: false, checkSignature: true });
     }
@@ -86,12 +167,12 @@ async function checkWorkbook(file: File) {
 }
 
 self.onmessage = async ({ data: file }: MessageEvent<File>) => {
-  const reply = (message: CsvReply) => self.postMessage(message);
+  const reply = (message: CsvWorkerMessage) => self.postMessage(message);
   try {
-    if (!file.size || file.size > MAX_DATA_BYTES) throw new Error("Choose a nonempty dataset up to 50 MB.");
-    const source = /\.zip$/i.test(file.name) ? await openArchive(file) : file;
+    const sizeError = datasetSizeError(file);
+    if (sizeError) throw new Error(sizeError);
     const preview: CsvPreview = {
-      name: source.name, rowCount: 0, columnCount: 0, headers: [], rows: [], unevenRows: 0, duplicateRows: 0, columns: [],
+      name: file.name, rowCount: 0, columnCount: 0, headers: [], rows: [], unevenRows: 0, duplicateRows: 0, columns: [],
     };
 
     const seenRows = new Set<string>();
@@ -104,14 +185,16 @@ self.onmessage = async ({ data: file }: MessageEvent<File>) => {
       profileRow(preview, row);
     }
 
-    if (/\.xlsx$/i.test(source.name)) {
+    const source = /\.zip$/i.test(file.name) ? await openArchive(file, addRow, (progress) => reply({ progress })) : file;
+    preview.name = typeof source === "string" ? source : source.name;
+    if (typeof source !== "string" && /\.xlsx$/i.test(source.name)) {
       await checkWorkbook(source);
       const { readSheet } = await import("read-excel-file/web-worker");
       const rows = await readSheet(source, 1, { parseNumber: (value) => value });
       for (const row of rows) {
         addRow(row.map((cell) => cell instanceof Date ? cell.toISOString() : String(cell ?? "")));
       }
-    } else {
+    } else if (typeof source !== "string") {
       let text: string;
       try {
         text = new TextDecoder("utf-8", { fatal: true }).decode(await source.arrayBuffer());
@@ -121,7 +204,7 @@ self.onmessage = async ({ data: file }: MessageEvent<File>) => {
       if (!text.trim() || text.includes("\0")) throw new Error("This file doesn’t contain readable CSV text.");
       let malformed = false;
       Papa.parse<string[]>(text, {
-        delimitersToGuess: [",", ";", "\t"],
+        delimitersToGuess: csvDelimiters,
         skipEmptyLines: "greedy",
         step({ data, errors }, parser) {
           if (errors.some((error) => error.type === "Quotes")) {

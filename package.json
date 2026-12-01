@@ -11,6 +11,7 @@
   "dependencies": {
     "@zip.js/zip.js": "^2.25.1",
     "clsx": "^2.1.1",
+    "csv-parse": "^7.0.3",
     "d3-scale": "^4.0.3",
     "d3-shape": "^3.2.1",
     "lucide-react": "^1.83.0",

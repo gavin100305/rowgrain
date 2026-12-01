@@ -7,7 +7,7 @@ import { getDatasetSession, getServerDataset, setDataset, subscribeToDataset } f
 import { transitionToAnalysis } from "../analysis/transition";
 import { UPLOAD_WAVE, UPLOAD_WAVE_MS, type UploadWaveOrigin } from "./upload-wave";
 import { FileUpload } from "./file-upload";
-import { MAX_DATA_BYTES, type CsvPreview, type CsvReply } from "./preview";
+import { datasetSizeError, type CsvPreview, type CsvReply, type CsvWorkerMessage } from "./preview";
 
 export function CsvWorkspace() {
   const router = useRouter();
@@ -17,6 +17,7 @@ export function CsvWorkspace() {
   const dragDepth = useRef(0);
   const [dragging, setDragging] = useState(false);
   const [loading, setLoading] = useState<string | null>(null);
+  const [progress, setProgress] = useState<number | null>(null);
   const [ready, setReady] = useState<CsvPreview | null>(null);
   const [error, setError] = useState("");
 
@@ -52,11 +53,13 @@ export function CsvWorkspace() {
       setError("Choose one CSV, XLSX, or ZIP file.");
       return;
     }
-    if (!file.size || file.size > MAX_DATA_BYTES) {
-      setError("Choose a nonempty dataset up to 50 MB.");
+    const sizeError = datasetSizeError(file);
+    if (sizeError) {
+      setError(sizeError);
       return;
     }
     setError("");
+    setProgress(null);
     setLoading(file.name);
     let active: Worker;
     try {
@@ -80,12 +83,18 @@ export function CsvWorkspace() {
       setReady(result.preview);
     }
 
-    active.onmessage = ({ data }: MessageEvent<CsvReply>) => finish(data);
+    active.onmessage = ({ data }: MessageEvent<CsvWorkerMessage>) => {
+      if (worker.current !== active) return;
+      if ("progress" in data) setProgress(data.progress);
+      else finish(data);
+    };
     const failed = () => finish({ error: "The dataset reader stopped. Try the file again." });
     active.onerror = failed;
     active.onmessageerror = failed;
     active.postMessage(file);
   }
+
+  const percent = ready ? 100 : progress;
 
   return (
     <section id="dataset" className="workspace" aria-labelledby="upload-title">
@@ -121,10 +130,16 @@ export function CsvWorkspace() {
             <p>Your file stays in this browser.</p>
           </div>
           <FileUpload onChange={importFile} dragging={dragging} busy={!!loading} ready={ready} />
-          <p className="format-strip"><span>CSV</span><span>XLSX</span><span>ZIP</span><span>Up to 50 MB</span></p>
+          <p className="format-strip"><span>CSV</span><span>XLSX</span><span>ZIP</span><span>ZIP up to 100 MiB</span></p>
           <p className="import-status" role="status">
-            {loading && `Reading ${loading}…`}
+            {loading ? `Reading ${loading}…` : ready && "Opening analysis…"}
           </p>
+          {(loading || ready) && (
+            <div className="import-progress">
+              <progress max={100} value={percent ?? undefined} aria-label="Dataset import progress" />
+              {percent !== null && <span aria-hidden="true">{percent}%</span>}
+            </div>
+          )}
           {error && <p className="upload-error" role="alert">{error}</p>}
         </div>
         {session && (
@@ -132,7 +147,7 @@ export function CsvWorkspace() {
             <Link className="analysis-text-action" href="/analysis">Resume {session.dataset.name}</Link>
           </p>
         )}
-        <p className="import-note">ZIPs can contain one CSV or XLSX. Excel uses the first sheet. Use the first row for headers.</p>
+        <p className="import-note">CSV and XLSX uploads can be up to 50 MiB. A ZIP can contain one CSV up to 512 MiB extracted or one XLSX up to 50 MiB. Excel uses the first sheet. Use the first row for headers.</p>
       </div>
     </section>
   );
