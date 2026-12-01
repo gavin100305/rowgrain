@@ -2,6 +2,7 @@ import Papa from "papaparse";
 import { BlobReader, ZipReader } from "@zip.js/zip.js";
 
 import { readArchiveImages } from "./archive-images";
+import { mnistEntryName, readMnist } from "./mnist";
 import { datasetSizeError, MAX_DATA_BYTES, MAX_ZIPPED_CSV_BYTES, PREVIEW_COLUMNS, PREVIEW_ROWS, type ColumnProfile, type CsvPreview, type CsvWorkerMessage } from "./preview";
 
 const peek = (value: string) => value.length > 240 ? value.slice(0, 240) + "…" : value;
@@ -117,13 +118,22 @@ async function readArchive(
   const archive = new ZipReader(new BlobReader(file));
   try {
     const tables = [];
+    const mnistFiles = [];
     for await (const entry of archive.getEntriesGenerator()) {
-      if (entry.directory || entry.filename.startsWith("__MACOSX/") || !/\.(csv|xlsx)$/i.test(entry.filename)) continue;
-      tables.push(entry);
-      if (tables.length > 1) break;
+      if (entry.directory || entry.filename.startsWith("__MACOSX/")) continue;
+      if (/\.(csv|xlsx)$/i.test(entry.filename)) {
+        tables.push(entry);
+        if (tables.length > 1) throw new Error("A ZIP must contain exactly one CSV or XLSX file.");
+      } else if (mnistEntryName(entry.filename)) {
+        mnistFiles.push(entry);
+      }
     }
     const [entry] = tables;
-    if (tables.length !== 1) throw new Error("A ZIP must contain exactly one CSV or XLSX file.");
+    if (!entry) {
+      if (!mnistFiles.length) throw new Error("A ZIP must contain one CSV or XLSX file, or paired MNIST IDX image and label files.");
+      preview.images = await readMnist(mnistFiles, (row) => profileRow(preview, row), reportProgress);
+      return;
+    }
     if (entry.encrypted) throw new Error("Choose a ZIP without password protection.");
     const name = entry.filename.replaceAll("\\", "/").split("/").pop() || entry.filename;
     preview.name = name;
