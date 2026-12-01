@@ -94,12 +94,9 @@ export function CsvWorkspace() {
     active.postMessage(file);
   }
 
-  const percent = ready ? 100 : progress;
-
   return (
     <section id="dataset" className="workspace" aria-labelledby="upload-title">
       <div ref={uploadCard} className="import-card"
-        data-loading={!!loading}
         data-dragging={dragging}
         onDragEnter={(event) => {
           if (!event.dataTransfer.types.includes("Files")) return;
@@ -129,17 +126,8 @@ export function CsvWorkspace() {
             <h2 id="upload-title">Open a dataset</h2>
             <p>Your file stays in this browser.</p>
           </div>
-          <FileUpload onChange={importFile} dragging={dragging} busy={!!loading} ready={ready} />
+          <FileUpload onChange={importFile} dragging={dragging} loading={loading} progress={progress} ready={ready} />
           <p className="format-strip"><span>CSV</span><span>XLSX</span><span>ZIP</span><span>ZIP up to 100 MiB</span></p>
-          <p className="import-status" role="status">
-            {loading ? `Reading ${loading}…` : ready && "Opening analysis…"}
-          </p>
-          {(loading || ready) && (
-            <div className="import-progress">
-              <progress max={100} value={percent ?? undefined} aria-label="Dataset import progress" />
-              {percent !== null && <span aria-hidden="true">{percent}%</span>}
-            </div>
-          )}
           {error && <p className="upload-error" role="alert">{error}</p>}
         </div>
         {session && (

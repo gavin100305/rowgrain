@@ -210,7 +210,6 @@
     padding: 1.75rem 1rem;
     cursor: pointer;
   }
-  .upload-zone-button:disabled { cursor: wait; }
   .upload-zone-button:focus-visible { outline-offset: -4px; }
   .upload-tile-stack { position: relative; width: 5rem; height: 5.75rem; margin-bottom: 1rem; }
   .upload-tile, .upload-tile-outline { position: absolute; inset: 0; display: grid; place-items: center; }
@@ -226,6 +225,7 @@
   .upload-zone-button:hover .upload-browse { background: var(--primary-hover); }
   .upload-handoff {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     min-height: clamp(19rem, 32vw, 23rem);
     place-content: center;
     justify-items: center;
@@ -238,18 +238,29 @@
   .upload-handoff-facts { display: grid; gap: .15rem; margin-top: .5rem; color: var(--muted-foreground); font-size: .86rem; }
   .upload-handoff-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .upload-handoff-next { margin-top: .65rem; color: var(--primary); font-size: .8rem; }
+  .upload-progress {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 4ch;
+    align-items: center;
+    gap: .55rem;
+    width: min(100%, 21rem);
+    color: var(--primary);
+    font-size: .8rem;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+  }
+  .upload-progress-pixels { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: clamp(2px, .5vw, 4px); }
+  .upload-progress-pixels > span { aspect-ratio: 1; background: var(--secondary); box-shadow: inset 0 0 0 1px var(--border); }
+  .upload-progress-pixels > [data-filled="true"] { background: var(--primary); box-shadow: none; }
+  .upload-progress-percent { text-align: end; }
+  .upload-progress[data-indeterminate="true"] .upload-progress-pixels > span:nth-child(n+9):nth-child(-n+11) { background: var(--primary); }
   @media (prefers-reduced-motion: no-preference) {
-    .upload-handoff-copy { animation: upload-handoff-arrive 430ms cubic-bezier(.16, 1, .3, 1) 180ms backwards; }
+    .upload-handoff[data-ready="true"] .upload-handoff-copy { animation: upload-handoff-arrive 430ms cubic-bezier(.16, 1, .3, 1) 180ms backwards; }
+    .upload-progress[data-indeterminate="true"] .upload-progress-pixels > span { animation: upload-progress-pixel 1.3s step-end infinite backwards; }
   }
 
   .format-strip { display: flex; flex-wrap: wrap; justify-content: center; gap: .45rem; margin-top: 1rem; color: var(--muted-foreground); font-size: .75rem; }
   .format-strip span { border: 1px solid var(--border); padding: .16rem .44rem; }
-  .import-status { display: flex; align-items: center; justify-content: center; gap: .35rem; margin-top: .65rem; color: var(--primary); font-size: .86rem; overflow-wrap: anywhere; }
-  .import-progress { display: flex; align-items: center; gap: .65rem; width: min(100%, 23rem); margin-top: .4rem; color: var(--foreground); font-size: .8rem; font-variant-numeric: tabular-nums; }
-  .import-progress progress { flex: 1; min-width: 0; height: .55rem; accent-color: var(--primary); }
-  .import-progress span { min-width: 4ch; text-align: end; }
-  .import-status:empty { margin-top: 0; }
-  .import-status a { text-decoration: underline; text-underline-offset: .15em; }
   .import-note { margin-top: .65rem; color: var(--muted-foreground); font-size: .8rem; text-wrap: balance; }
   .dataset-preview h2 { max-width: min(40rem, 65vw); }
   .profile-area { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; padding: 1rem 1.25rem; border-top: 1px solid var(--border); }
@@ -404,7 +415,6 @@
       opacity: 1 !important;
       translate: none !important;
     }
-    .import-card[data-loading="true"] .upload-tile { animation: pixel-read .8s ease-in-out infinite alternate; }
     .profile-feature[data-entered] .distribution-chart { animation: distribution-enter 780ms cubic-bezier(.16, 1, .3, 1) both; }
     .distribution-legend button { transition: background-color 190ms ease-out, border-color 190ms ease-out; }
     .example-table tbody tr { transition: transform 340ms cubic-bezier(.18, .85, .3, 1), background-color 220ms ease-out, box-shadow 280ms ease-out; }
@@ -463,7 +473,10 @@
   to { opacity: 1; transform: none; }
 }
 
-@keyframes pixel-read { to { opacity: .45; } }
+@keyframes upload-progress-pixel {
+  0%, 32%, 100% { background: var(--secondary); }
+  16% { background: var(--primary); }
+}
 
 html[data-theme-ripple]::view-transition-old(root),
 html[data-theme-ripple]::view-transition-new(root) {

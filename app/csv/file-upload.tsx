@@ -5,11 +5,29 @@ import { Upload } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import type { CsvPreview } from "./preview";
 
+const progressPixels = 20;
+
+function UploadProgress({ percent }: { percent: number | null }) {
+  const filled = Math.floor((percent ?? 0) * progressPixels / 100);
+  return (
+    <div className="upload-progress" data-indeterminate={percent === null}>
+      <progress className="sr-only" max={100} value={percent ?? undefined} aria-label="Dataset import progress" />
+      <div className="upload-progress-pixels" aria-hidden="true">
+        {Array.from({ length: progressPixels }, (_, index) => (
+          <span key={index} data-filled={index < filled} style={{ animationDelay: `${index * 65}ms` }} />
+        ))}
+      </div>
+      <span className="upload-progress-percent" aria-hidden="true">{percent !== null && `${percent}%`}</span>
+    </div>
+  );
+}
+
 // Adapted from Aceternity UI File Upload. The workspace handles drag and drop.
-export function FileUpload({ onChange, dragging, busy, ready }: {
+export function FileUpload({ onChange, dragging, loading, progress, ready }: {
   onChange: (files: FileList) => void;
   dragging: boolean;
-  busy: boolean;
+  loading: string | null;
+  progress: number | null;
   ready: CsvPreview | null;
 }) {
   const input = useRef<HTMLInputElement>(null);
@@ -27,21 +45,21 @@ export function FileUpload({ onChange, dragging, busy, ready }: {
           event.currentTarget.value = "";
         }}
       />
-      {ready ? (
-        <div className="upload-handoff">
+      {loading || ready ? (
+        <div className="upload-handoff" data-ready={!!ready}>
           <div className="upload-handoff-copy" role="status">
-            <p className="upload-handoff-title">Dataset ready</p>
-            <p className="upload-handoff-facts">
-              <span className="upload-handoff-name" title={ready.name}>{ready.name}</span>
-              <span>{ready.rowCount.toLocaleString()} rows · {ready.columnCount.toLocaleString()} columns</span>
-            </p>
-            <p className="upload-handoff-next">Opening analysis…</p>
+            <p className="upload-handoff-title">{ready ? "Dataset ready" : "Reading dataset…"}</p>
+            <div className="upload-handoff-facts">
+              <p className="upload-handoff-name" title={ready?.name ?? loading ?? undefined}>{ready?.name ?? loading}</p>
+              {ready && <p>{ready.rowCount.toLocaleString()} rows · {ready.columnCount.toLocaleString()} columns</p>}
+            </div>
+            {ready && <p className="upload-handoff-next">Opening analysis…</p>}
           </div>
+          <UploadProgress percent={ready ? 100 : progress} />
         </div>
       ) : <motion.button
         type="button"
         className="upload-zone-button"
-        disabled={busy}
         initial="idle"
         animate={dragging ? "lift" : "idle"}
         whileHover="lift"
@@ -61,7 +79,7 @@ export function FileUpload({ onChange, dragging, busy, ready }: {
           </motion.span>
         </span>
         <span className="upload-zone-title">{dragging ? "Drop your dataset here" : "Drag your dataset here"}</span>
-        <span className="upload-browse">{busy ? "Reading file…" : "Browse files"}</span>
+        <span className="upload-browse">Browse files</span>
       </motion.button>}
     </div>
   );
