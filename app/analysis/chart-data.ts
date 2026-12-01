@@ -2,6 +2,7 @@ import type { CsvPreview } from "../csv/preview";
 
 export const chartKinds = ["missing", "makeup", "histogram", "frequency", "timeline", "completeness", "coverage", "row-checks", "schema", "funnel", "scatter", "radar"] as const;
 export type ChartKind = typeof chartKinds[number];
+export type BarValue = { label: string; count: number; column?: number; rows?: number[] };
 export const chartTitles: Record<ChartKind, string> = {
   completeness: "Cell completeness", coverage: "Coverage by column", "row-checks": "Row structure", schema: "Column types",
   missing: "Missing values by column", makeup: "Column makeup", histogram: "Numeric distribution",
@@ -29,36 +30,46 @@ const pct = (count: number, total: number) => {
 
 export function inspectColumn(dataset: CsvPreview, index: number) {
   const column = dataset.columns[index];
-  const missing = dataset.columns
+  const missing: BarValue[] = dataset.columns
     .map(({ name, present }, index) => ({ label: name, index, count: dataset.rowCount - present }))
     .filter(({ count }) => count > 0).sort((a, b) => b.count - a.count).slice(0, 8)
-    .map(({ label, index, count }) => ({ label: `${index + 1}. ${label}`, count }));
+    .map(({ label, index, count }) => ({ label: `${index + 1}. ${label}`, count, column: index }));
   const absent = dataset.rowCount - column.present;
   const makeup = [...Object.entries(column.types), ["Missing", absent] as const]
     .filter(([, value]) => value > 0).map(([label, value]) => ({ label, value }));
 
-  const values = dataset.rows.map((row) => row[index]?.trim()).filter((value): value is string => !!value);
-  const numeric = values.map(numberFrom).filter((value): value is number => value !== null).sort((a, b) => a - b);
+  const samples = dataset.rows.map((row) => row[index]?.trim());
+  const values = samples.filter((value): value is string => !!value);
+  const numbers = samples.map(numberFrom);
+  const numeric = numbers.filter((value) => value !== null).sort((a, b) => a - b);
   const numericColumn = (column.types.number ?? 0) > 0;
   const min = numeric[0];
   const max = numeric[numeric.length - 1];
   const bins = !numericColumn || numeric.length < 2 ? 0 : min === max ? 1 : Math.min(7, Math.ceil(Math.sqrt(numeric.length)));
   const edges = Array.from({ length: bins + 1 }, (_, step) => bins ? min * (1 - step / bins) + max * (step / bins) : 0);
-  const histogram = Array.from({ length: bins }, (_, i) => ({
-    label: bins === 1 ? format.format(min) : `${format.format(edges[i])} – ${format.format(edges[i + 1])}`,
-    count: numeric.filter((value) => value >= edges[i] && (i === bins - 1 ? value <= edges[i + 1] : value < edges[i + 1])).length,
-  }));
-  const frequencies = new Map<string, number>();
-  const dates = new Map<string, number>();
-  for (const value of values) {
-    frequencies.set(value, (frequencies.get(value) ?? 0) + 1);
+  const histogram: BarValue[] = Array.from({ length: bins }, (_, i) => {
+    const rows = numbers.flatMap((number, row) =>
+      number !== null && number >= edges[i] && (i === bins - 1 ? number <= edges[i + 1] : number < edges[i + 1]) ? [row] : []);
+    return { label: bins === 1 ? format.format(min) : `${format.format(edges[i])} – ${format.format(edges[i + 1])}`, count: rows.length, rows };
+  });
+  const frequencies = new Map<string, number[]>();
+  const dates = new Map<string, number[]>();
+  samples.forEach((value, row) => {
+    if (!value) return;
+    const matching = frequencies.get(value) ?? [];
+    matching.push(row);
+    frequencies.set(value, matching);
     if (/^\d{4}-\d{2}-\d{2}(?:T.*)?$/.test(value) && Number.isFinite(Date.parse(value))) {
       const date = value.slice(0, 10);
-      dates.set(date, (dates.get(date) ?? 0) + 1);
+      const dated = dates.get(date) ?? [];
+      dated.push(row);
+      dates.set(date, dated);
     }
-  }
-  const frequency = [...frequencies].sort((a, b) => b[1] - a[1]).slice(0, 7).map(([label, count]) => ({ label, count }));
-  const timeline = [...dates].sort(([a], [b]) => a.localeCompare(b)).map(([label, count]) => ({ label, time: Date.parse(label), count }));
+  });
+  const frequency: BarValue[] = [...frequencies].sort((a, b) => b[1].length - a[1].length).slice(0, 7)
+    .map(([label, rows]) => ({ label, count: rows.length, rows }));
+  const timeline = [...dates].sort(([a], [b]) => a.localeCompare(b))
+    .map(([label, rows]) => ({ label, time: Date.parse(label), rows }));
   const middle = Math.floor(numeric.length / 2);
   const median = numeric.length % 2 === 1 ? numeric[middle]
     : numeric[middle - 1] === numeric[middle] ? numeric[middle]
@@ -81,7 +92,7 @@ export function inspectColumn(dataset: CsvPreview, index: number) {
 
 const dayMs = 86_400_000;
 
-export function dateBuckets(dates: { time: number; count: number }[]) {
+export function dateBuckets(dates: { time: number; rows: number[] }[]) {
   const start = dates[0].time;
   const days = (dates[dates.length - 1].time - start) / dayMs + 1;
   const step = Math.ceil(days / 24);
@@ -89,10 +100,10 @@ export function dateBuckets(dates: { time: number; count: number }[]) {
     const first = start + index * step * dayMs;
     const last = Math.min(start + (days - 1) * dayMs, first + (step - 1) * dayMs);
     const date = (time: number) => new Date(time).toISOString().slice(0, 10);
-    return { label: date(first), range: first === last ? date(first) : `${date(first)} – ${date(last)}`, count: 0 };
+    return { label: date(first), range: first === last ? date(first) : `${date(first)} – ${date(last)}`, rows: [] as number[] };
   });
-  for (const row of dates) buckets[Math.floor((row.time - start) / dayMs / step)].count += row.count;
-  return { buckets, step };
+  for (const date of dates) buckets[Math.floor((date.time - start) / dayMs / step)].rows.push(...date.rows);
+  return { buckets: buckets.map((bucket) => ({ ...bucket, count: bucket.rows.length })), step };
 }
 
 function funnelStages(dataset: CsvPreview) {
@@ -182,10 +193,11 @@ export function inspectDataset(dataset: CsvPreview) {
     .flatMap(({ name, present }, index) => present === rowCount ? [] : [{
       label: nameCounts.get(name) === 1 ? name : `${index + 1}. ${name}`,
       count: present / rowCount * 100,
+      column: index,
     }])
     .sort((a, b) => a.count - b.count);
   const complete = columns.length - incomplete.length;
-  const coverage = incomplete.length ? incomplete.slice(0, 4) : [{ label: "All columns", count: 100 }];
+  const coverage: BarValue[] = incomplete.length ? incomplete.slice(0, 4) : [{ label: "All columns", count: 100 }];
   const completeLabel = `${countText(complete)} ${complete === 1 ? "column is" : "columns are"} fully filled.`;
   const coverageDescription = !incomplete.length ? completeLabel
     : incomplete.length > coverage.length

@@ -1,7 +1,8 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, type MouseEvent } from "react";
 import { useElementSize } from "./chart-parent-size";
+import { localPoint } from "./local-point";
 import { StaticSeriesPointMarker } from "./series-point-marker";
 
 export type ScatterPoint = { row: number; x: number; y: number };
@@ -24,11 +25,12 @@ export function unitPosition(value: number, min: number, max: number) {
 }
 
 // Bklit's scatter point primitive with linear numeric axes.
-export function NumericScatter({ points, color, active, onPointChange }: {
+export function NumericScatter({ points, color, active, onPointChange, onPointSelect }: {
   points: ScatterPoint[];
   color: string;
   active: number | null;
   onPointChange: (row: number | null) => void;
+  onPointSelect?: (row: number) => void;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const { width } = useElementSize(container);
@@ -42,11 +44,36 @@ export function NumericScatter({ points, color, active, onPointChange }: {
   const bottom = 162;
   const xAt = (position: number) => left + position * (right - left);
   const yAt = (position: number) => bottom - position * (bottom - top);
+  const markers = points.map(({ row, x, y }) => ({
+    row, cx: xAt(unitPosition(x, minX, maxX)), cy: yAt(unitPosition(y, minY, maxY)),
+  }));
+
+  function closestRow(event: MouseEvent<SVGSVGElement>) {
+    const point = localPoint(event.currentTarget, event);
+    if (!point) return null;
+    let distance = 14 ** 2;
+    let nearest = null;
+    for (const { row, cx, cy } of markers) {
+      const squared = (point.x - cx) ** 2 + (point.y - cy) ** 2;
+      if (squared < distance) {
+        distance = squared;
+        nearest = row;
+      }
+    }
+    return nearest;
+  }
 
   return (
     <div className="eda-scatter-art" ref={container}>
       {right > left && (
-        <svg aria-hidden="true" width={width} height={190} onPointerLeave={() => onPointChange(null)}>
+        <svg aria-hidden="true" width={width} height={190} onPointerLeave={() => onPointChange(null)}
+          onPointerMove={(event) => onPointChange(closestRow(event))}
+          onClick={onPointSelect && ((event) => {
+            const row = closestRow(event);
+            if (row !== null) onPointSelect(row);
+          })}
+          className={onPointSelect && active !== null ? "cursor-pointer" : undefined}>
+          <rect width={width} height={190} fill="transparent" />
           {ticks.map((position) => (
             <g key={position}>
               <path d={`M${left},${yAt(position)}H${right} M${xAt(position)},${top}V${bottom}`}
@@ -59,18 +86,12 @@ export function NumericScatter({ points, color, active, onPointChange }: {
               </text>
             </g>
           ))}
-          {points.map(({ row, x, y }) => {
-            const cx = xAt(unitPosition(x, minX, maxX));
-            const cy = yAt(unitPosition(y, minY, maxY));
-            return (
-              <g key={row} onPointerEnter={() => onPointChange(row)} onPointerLeave={() => onPointChange(null)}
-                opacity={active === null || active === row ? 1 : .4}>
-                <circle cx={cx} cy={cy} r={10} fill="transparent" />
-                <StaticSeriesPointMarker cx={cx} cy={cy} radius={4} scale={active === row ? 1.4 : 1}
-                  fill={color} strokeWidth={0} />
-              </g>
-            );
-          })}
+          {markers.map(({ row, cx, cy }) => (
+            <g key={row} data-scatter-row={row} opacity={active === null || active === row ? 1 : .4}>
+              <StaticSeriesPointMarker cx={cx} cy={cy} radius={4} scale={active === row ? 1.4 : 1}
+                fill={color} strokeWidth={0} />
+            </g>
+          ))}
         </svg>
       )}
     </div>

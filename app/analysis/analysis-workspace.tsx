@@ -7,11 +7,12 @@ import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, 
 import type { ColumnProfile, CsvPreview } from "../csv/preview";
 import { clearDataset, getDatasetSession, getServerDataset, subscribeToDataset, type DatasetSession } from "./dataset-session";
 import { ChartsWorkspace } from "./charts-workspace";
+import { ImageGallery, type ImageSelection } from "./image-gallery";
 import { ColumnPicker } from "./column-picker";
 import { ColumnDistribution } from "./column-distribution";
 import { signalAnalysisReady } from "./transition";
 
-const tabs = ["Data Quality", "Dataset", "Charts", "Agent Prompt"];
+const baseTabs = ["Data Quality", "Dataset", "Charts", "Agent Prompt"];
 
 function describeTypes(column: ColumnProfile) {
   return Object.entries(column.types).map(([type, count]) => `${type} (${count})`).join(", ") || "—";
@@ -272,8 +273,11 @@ export function AnalysisWorkspace() {
 
 function DatasetAnalysis({ session }: { session: DatasetSession }) {
   const { dataset } = session;
+  const tabs = dataset.images ? [...baseTabs, "Images"] : baseTabs;
+  const imagesTab = baseTabs.length;
   const [clearError, setClearError] = useState(false);
   const [tab, setTab] = useState(0);
+  const [imageSelection, setImageSelection] = useState<ImageSelection | null>(null);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   function selectTab(index: number) {
@@ -287,6 +291,11 @@ function DatasetAnalysis({ session }: { session: DatasetSession }) {
     if (target === undefined) return;
     event.preventDefault();
     selectTab(target);
+  }
+
+  function openImages(selection: ImageSelection) {
+    setImageSelection(selection);
+    selectTab(imagesTab);
   }
 
   return (
@@ -303,7 +312,7 @@ function DatasetAnalysis({ session }: { session: DatasetSession }) {
       {!session.saved && <p className="analysis-session-notice" role="status">This dataset could not be saved in this browser. Reloading will clear it.</p>}
       {clearError && <p className="analysis-session-notice" role="alert">Browser storage could not be cleared. Try again or clear this site’s data in your browser settings.</p>}
       <div className="analysis-tabs" role="tablist" aria-label="Dataset analysis"
-        style={{ "--analysis-tab-index": tab } as CSSProperties}>
+        style={{ "--analysis-tab-index": tab, "--analysis-tab-count": tabs.length } as CSSProperties}>
         <canvas className="analysis-tab-pixels" aria-hidden="true" />
         {tabs.map((label, index) => (
           <button type="button" key={label} role="tab" id={`analysis-tab-${index}`} aria-selected={tab === index}
@@ -312,12 +321,14 @@ function DatasetAnalysis({ session }: { session: DatasetSession }) {
         ))}
       </div>
       {tabs.map((label, index) => (
-        <section key={label} className={index < 3 ? "analysis-panel analysis-card-panel" : "analysis-panel"} role="tabpanel" id={`analysis-panel-${index}`} aria-labelledby={`analysis-tab-${index}`} hidden={tab !== index} tabIndex={0}>
+        <section key={label} className={index === 3 ? "analysis-panel" : "analysis-panel analysis-card-panel"} role="tabpanel" id={`analysis-panel-${index}`} aria-labelledby={`analysis-tab-${index}`} hidden={tab !== index} tabIndex={0}>
           {tab === index && [
             <DataQuality key="quality" dataset={dataset} openDataset={() => selectTab(1)} />,
             <DatasetView key="dataset" dataset={dataset} />,
-            <ChartsWorkspace key="charts" dataset={dataset} />,
+            <ChartsWorkspace key="charts" dataset={dataset} onOpenImages={dataset.images ? openImages : undefined} />,
             <AgentPrompt key="prompt" dataset={dataset} />,
+            dataset.images && <ImageGallery key="images" dataset={dataset} images={dataset.images}
+              selection={imageSelection} onClear={() => setImageSelection(null)} onBack={() => selectTab(2)} />,
           ][index]}
         </section>
       ))}

@@ -21,11 +21,13 @@ import { useElementSize } from "../bklit/chart-parent-size";
 import { PieChart } from "../bklit/pie-chart";
 import { PieSlice } from "../bklit/pie-slice";
 import type { CsvPreview } from "../csv/preview";
-import { chartTitles, dateBuckets, inspectDataset, type ChartKind } from "./chart-data";
+import { chartTitles, dateBuckets, inspectDataset, type BarValue, type ChartKind } from "./chart-data";
+import type { ImageSelection } from "./image-gallery";
 
 type Report = ReturnType<typeof inspectDataset>;
 type Card = Report["cards"][number];
 type Plan = { charts: ChartKind[]; facts: string[] };
+type OpenImages = (selection: ImageSelection) => void;
 
 const inks = ["var(--viz-teal)", "var(--viz-violet)", "var(--viz-amber)", "var(--viz-pink)", "var(--viz-coral)", "var(--viz-blue)"];
 const compositionPalette = { completeness: 0, schema: 1, makeup: 2 } as const;
@@ -95,7 +97,7 @@ function CompositionPlot({ kind, report }: Card & { kind: keyof typeof compositi
   );
 }
 
-function TimelinePlot({ report }: Card) {
+function TimelinePlot({ report, onOpenImages }: Card & { onOpenImages?: OpenImages }) {
   const { buckets, step, peakIndex, maximum, ticks } = useMemo(() => {
     const { buckets, step } = dateBuckets(report.timeline);
     const peakIndex = buckets.reduce((highest, bucket, index) => bucket.count > buckets[highest].count ? index : highest, 0);
@@ -133,6 +135,10 @@ function TimelinePlot({ report }: Card) {
           aria-label={step === 1 ? "Preview records per day" : `Preview records per ${step} days`} />
       </div>
       <div className="eda-timeline-dates"><span>{buckets[0].label}</span><span>{buckets.at(-1)?.label}</span></div>
+      {onOpenImages && <button type="button" className="eda-gallery-link" onClick={() => {
+        const bucket = buckets[selectedIndex];
+        onOpenImages({ label: `Records over time · ${bucket.range}`, rows: bucket.rows });
+      }}>View images for this interval</button>}
       <details className="eda-chart-values"><summary>View values</summary><dl>
         {buckets.map(({ label, range, count }) => <div key={label}><dt>{range}</dt><dd>{count.toLocaleString()}</dd></div>)}
       </dl></details>
@@ -175,21 +181,24 @@ function displayNumber(value: number) {
   return (magnitude >= 1e15 || (magnitude > 0 && magnitude < .001) ? scientificProfileNumber : profileNumber).format(value);
 }
 
-function ScatterPlot({ data }: { data: NonNullable<Card["scatter"]> }) {
+function ScatterPlot({ data, onOpenImages }: { data: NonNullable<Card["scatter"]>; onOpenImages?: OpenImages }) {
   const [active, setActive] = useState<number | null>(null);
   const point = data.points.find(({ row }) => row === active);
+  const openRow = onOpenImages ? (row: number) => onOpenImages({ label: `Numeric relationships · Row ${row}`, rows: [row - 1] }) : undefined;
   return (
     <div className="eda-bar-plot">
       <div className="eda-line-readout">
         <span>Y · {data.yLabel}</span>
       </div>
-      <NumericScatter points={data.points} color="var(--plot-ink)" active={active} onPointChange={setActive} />
+      <NumericScatter points={data.points} color="var(--plot-ink)" active={active} onPointChange={setActive} onPointSelect={openRow} />
       <div className="eda-line-axis"><span>X · {data.xLabel}</span>
         {point && <strong>Row {point.row} · X {displayNumber(point.x)} · Y {displayNumber(point.y)}</strong>}
       </div>
-      <details className="eda-chart-values"><summary>View values</summary><dl>
+      <details className="eda-chart-values"><summary>{openRow ? "View values and images" : "View values"}</summary><dl>
         {data.points.map(({ row, x, y }) => (
-          <div key={row}><dt>Row {row}</dt><dd>X {displayNumber(x)} · Y {displayNumber(y)}</dd></div>
+          <div key={row}><dt>{openRow
+            ? <button type="button" className="eda-gallery-link" onClick={() => openRow(row)} aria-label={`View image for row ${row}`}>Row {row}</button>
+            : `Row ${row}`}</dt><dd>X {displayNumber(x)} · Y {displayNumber(y)}</dd></div>
         ))}
       </dl></details>
     </div>
@@ -240,37 +249,62 @@ function RadarPlot({ data }: { data: NonNullable<Card["radar"]> }) {
   );
 }
 
-function ChartPlot(card: Card) {
+function ChartPlot({ card, dataset, onOpenImages }: { card: Card; dataset: CsvPreview; onOpenImages?: OpenImages }) {
   const { kind } = card;
-  if (kind === "scatter") return card.scatter && <ScatterPlot data={card.scatter} />;
+  if (kind === "scatter") return card.scatter && <ScatterPlot data={card.scatter} onOpenImages={onOpenImages} />;
   if (kind === "radar") return card.radar && <RadarPlot data={card.radar} />;
-  if (kind === "timeline") return <TimelinePlot {...card} />;
+  if (kind === "timeline") return <TimelinePlot {...card} onOpenImages={onOpenImages} />;
   if (kind === "funnel") return <FunnelPlot {...card} />;
   if (kind === "makeup" || kind === "schema" || kind === "completeness") return <CompositionPlot {...card} kind={kind} />;
-  return <BarPlot {...card} kind={kind} />;
+  return <BarPlot {...card} kind={kind} dataset={dataset} onOpenImages={onOpenImages} />;
 }
 
-function BarPlot({ kind, report, detailRows }: Card & { kind: Exclude<ChartKind, "makeup" | "schema" | "completeness" | "timeline" | "funnel" | "scatter" | "radar"> }) {
+function BarPlot({ kind, report, detailRows, dataset, onOpenImages }: Card & {
+  kind: Exclude<ChartKind, "makeup" | "schema" | "completeness" | "timeline" | "funnel" | "scatter" | "radar">;
+  dataset: CsvPreview;
+  onOpenImages?: OpenImages;
+}) {
   const id = useId();
   const reduce = useReducedMotion();
   const rows = kind === "coverage" || kind === "row-checks" ? report.missing : report[kind];
+  const coverage = kind === "coverage";
+  function imageAction({ label, column, rows }: BarValue) {
+    if (!onOpenImages) return;
+    if (rows) return () => onOpenImages({ label: `${chartTitles[kind]} · ${label}`, rows });
+    if (column === undefined || column >= dataset.headers.length) return;
+    return () => onOpenImages({
+      label: `${coverage ? "Filled" : "Missing"} · ${dataset.headers[column]}`,
+      rows: dataset.rows.flatMap((values, row) => Boolean(values[column]?.trim()) === coverage ? [row] : []),
+    });
+  }
+
   if (kind !== "histogram") {
-    const coverage = kind === "coverage";
     const maximum = coverage ? 100 : Math.max(1, ...rows.map(({ count }) => count));
     const displayValue = (value: number) => coverage ? formatPercent.format(value / 100) : value.toLocaleString();
     return (
       <div className="eda-bar-plot">
         <ul className="eda-rank-bars">
-          {rows.map(({ label, count }, index) => (
-            <li key={label} style={{ "--rank-index": index } as CSSProperties}>
-              <span>{label}</span><strong>{displayValue(count)}</strong>
-              <div className="eda-rank-track" aria-hidden="true"><div style={{ width: `${count / maximum * 100}%` }} /></div>
-            </li>
-          ))}
+          {rows.map((value, index) => {
+            const { label, count } = value;
+            const open = imageAction(value);
+            const content = <>
+              <span className="eda-rank-label">{label}</span><strong>{displayValue(count)}</strong>
+              <span className="eda-rank-track" aria-hidden="true"><span style={{ width: `${count / maximum * 100}%` }} /></span>
+            </>;
+            return <li key={label} style={{ "--rank-index": index } as CSSProperties}>
+              {open ? <button type="button" className="eda-rank-row" aria-label={`View images for ${label} · ${displayValue(count)}`} onClick={open}>{content}</button>
+                : <div className="eda-rank-row">{content}</div>}
+            </li>;
+          })}
         </ul>
         {detailRows && detailRows.length > rows.length && (
           <details className="eda-chart-values"><summary>View all values</summary><dl>
-            {detailRows.map(({ label, count }) => <div key={label}><dt>{label}</dt><dd>{displayValue(count)}</dd></div>)}
+            {detailRows.map((value) => {
+              const open = imageAction(value);
+              return <div key={value.label}><dt>{open
+                ? <button className="eda-gallery-link" type="button" onClick={open} aria-label={`View images for ${value.label}`}>{value.label}</button>
+                : value.label}</dt><dd>{displayValue(value.count)}</dd></div>;
+            })}
           </dl></details>
         )}
       </div>
@@ -281,7 +315,13 @@ function BarPlot({ kind, report, detailRows }: Card & { kind: Exclude<ChartKind,
   const points = rows.map(({ label, count }, index) => ({ name: showRanges ? label : `Bin ${index + 1}`, count }));
 
   return (
-    <div className="eda-bar-plot">
+    <div className="eda-bar-plot" data-gallery-interactive={onOpenImages ? "" : undefined}
+      onClick={onOpenImages ? (event) => {
+        if (!(event.target instanceof Element)) return;
+        const bar = event.target.closest("[data-bar-index]");
+        const value = bar ? rows[Number(bar.getAttribute("data-bar-index"))] : undefined;
+        if (value) imageAction(value)?.();
+      } : undefined}>
       <MotionConfig reducedMotion="user">
         <BarChart className="eda-bklit-bars" data={points} orientation="vertical"
           animationDuration={reduce ? 0 : 620} barGap={.09}
@@ -294,11 +334,14 @@ function BarPlot({ kind, report, detailRows }: Card & { kind: Exclude<ChartKind,
         </BarChart>
       </MotionConfig>
       <details className="eda-chart-values">
-        <summary>View values</summary>
+        <summary>{onOpenImages ? "View values and images" : "View values"}</summary>
         <dl>
-          {rows.map(({ label, count }, index) => (
-            <div key={index}><dt>{label}</dt><dd>{count.toLocaleString()}</dd></div>
-          ))}
+          {rows.map((value, index) => {
+            const open = imageAction(value);
+            return <div key={index}><dt>{open
+              ? <button className="eda-gallery-link" type="button" onClick={open} aria-label={`View images for bin ${index + 1} · ${value.label}`}>{value.label}</button>
+              : value.label}</dt><dd>{value.count.toLocaleString()}</dd></div>;
+          })}
         </dl>
       </details>
     </div>
@@ -324,7 +367,7 @@ function requestPlan(dataset: CsvPreview, report: Report) {
   return pending;
 }
 
-export function ChartsWorkspace({ dataset }: { dataset: CsvPreview }) {
+export function ChartsWorkspace({ dataset, onOpenImages }: { dataset: CsvPreview; onOpenImages?: OpenImages }) {
   const report = useMemo(() => inspectDataset(dataset), [dataset]);
   const [plan, setPlan] = useState<Plan | null>(null);
   useEffect(() => {
@@ -363,7 +406,7 @@ export function ChartsWorkspace({ dataset }: { dataset: CsvPreview }) {
               <h3>{chartTitles[card.kind]}</h3>
               <p>{card.description}</p>
             </figcaption>
-            <ChartPlot {...card} />
+            <ChartPlot card={card} dataset={dataset} onOpenImages={onOpenImages} />
           </figure>
         ))}
       </div> : <p className="eda-chart-card">There are no data rows to chart.</p>}
