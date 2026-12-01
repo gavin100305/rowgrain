@@ -3,7 +3,7 @@
 import { MotionConfig, useReducedMotion } from "motion/react";
 import { scaleLinear } from "d3-scale";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { type CSSProperties, useEffect, useId, useMemo, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 import { Bar } from "../bklit/bar";
 import { BarChart } from "../bklit/bar-chart";
 import { BarXAxis } from "../bklit/bar-x-axis";
@@ -29,7 +29,7 @@ type Card = Report["cards"][number];
 type Plan = { charts: ChartKind[]; facts: string[] };
 type OpenImages = (selection: ImageSelection) => void;
 
-const inks = ["var(--viz-teal)", "var(--viz-violet)", "var(--viz-amber)", "var(--viz-pink)", "var(--viz-coral)", "var(--viz-blue)"];
+const inks = ["var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)", "var(--chart-1)"];
 const compositionPalette = { completeness: 0, schema: 1, makeup: 2 } as const;
 const chartLayout: Record<ChartKind, "bar" | "funnel" | "line" | "scatter" | "compact"> = {
   coverage: "bar", "row-checks": "bar", missing: "bar", histogram: "bar", frequency: "bar",
@@ -39,15 +39,6 @@ const chartLayout: Record<ChartKind, "bar" | "funnel" | "line" | "scatter" | "co
 const plotOrder = ["bar", "funnel", "line", "scatter", "compact"];
 
 const formatPercent = new Intl.NumberFormat(undefined, { style: "percent", maximumFractionDigits: 1 });
-
-function PlotGradient({ id }: { id: string }) {
-  return (
-    <linearGradient id={id} x1="0%" y1="100%" x2="0%" y2="0%">
-      <stop stopColor="var(--plot-ink)" />
-      <stop offset="100%" stopColor="var(--plot-bright)" />
-    </linearGradient>
-  );
-}
 
 function CompositionPlot({ kind, report }: Card & { kind: keyof typeof compositionPalette }) {
   const reduce = useReducedMotion();
@@ -71,9 +62,9 @@ function CompositionPlot({ kind, report }: Card & { kind: keyof typeof compositi
     <div className="eda-donut">
       <MotionConfig reducedMotion="user">
         <div className="eda-donut-chart" ref={dial}>
-          <PieChart className="eda-donut-art" data={slices} innerRadius={width * .265} padAngle={.055} cornerRadius={5}
+          <PieChart className="eda-donut-art" data={slices} innerRadius={width * .265} padAngle={.055}
             hoverOffset={Math.min(11, width * .06)} hoveredIndex={active} onHoverChange={setHovered}>
-            {slices.map(({ label }, index) => <PieSlice key={label} index={index} animate={false} showGlow hoverEffect={reduce ? "none" : "translate"} />)}
+            {slices.map(({ label }, index) => <PieSlice key={label} index={index} animate={false} hoverEffect={reduce ? "none" : "translate"} />)}
           </PieChart>
           <div className="eda-donut-center" aria-hidden="true"><ChartNumber key={String(percent)} value={center} percent={percent} fractional={percent} /><span>{caption}</span></div>
         </div>
@@ -129,7 +120,7 @@ function TimelinePlot({ report, onOpenImages }: Card & { onOpenImages?: OpenImag
           {ticks.map((tick) => <span key={tick} style={{ bottom: `${tick / maximum * 100}%` }}>{tick.toLocaleString()}</span>)}
         </div>
         <AreaSparkline data={buckets} dataKey="count" height={230} padding={{ top: 12, bottom: 12, left: 0, right: 5 }} strokeWidth={3}
-          color="var(--timeline-ink)" curve="monotone" yDomain={[0, maximum]} fillOpacity={.65} endDot crosshair="gradient"
+          color="var(--plot-ink)" curve="monotone" yDomain={[0, maximum]} fill="solid" fillOpacity={.14} endDot crosshair="solid"
           hoverIndex={active} onHoverChange={setHovered} onSelect={(index) => { setHovered(null); setSelected(index); }}
           animationDuration={600} inactiveOpacity={.77} springConfig={{ stiffness: 420, damping: 37 }}
           aria-label={step === 1 ? "Preview records per day" : `Preview records per ${step} days`} />
@@ -264,7 +255,6 @@ function BarPlot({ kind, report, detailRows, dataset, onOpenImages }: Card & {
   dataset: CsvPreview;
   onOpenImages?: OpenImages;
 }) {
-  const id = useId();
   const reduce = useReducedMotion();
   const rows = kind === "coverage" || kind === "row-checks" ? report.missing : report[kind];
   const coverage = kind === "coverage";
@@ -327,9 +317,8 @@ function BarPlot({ kind, report, detailRows, dataset, onOpenImages }: Card & {
           animationDuration={reduce ? 0 : 620} barGap={.09}
           margin={{ top: 16, left: 12, right: 12, bottom: 34 }}>
           <Grid stroke="var(--border)" numTicksRows={4} fadeHorizontal={false} />
-          <PlotGradient id={id} />
-          <Bar dataKey="count" fill={`url(#${id})`} stroke="var(--plot-ink)" lineCap={5} animate={!reduce} fadedOpacity={.56} staggerDelay={.035} showValue
-            valueLabelColor="#fff" valueLabelClassName="eda-histogram-value" />
+          <Bar dataKey="count" fill="var(--plot-ink)" lineCap="butt" animate={!reduce} fadedOpacity={.56} staggerDelay={.035} showValue
+            valueLabelColor="var(--primary-foreground)" />
           <BarXAxis tickerHalfWidth={0} />
         </BarChart>
       </MotionConfig>

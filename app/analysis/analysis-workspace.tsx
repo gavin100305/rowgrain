@@ -204,7 +204,7 @@ function DatasetView({ dataset }: { dataset: CsvPreview }) {
                     return (
                       <td key={column} title={values[position]}>
                         {thumbnail ? (
-                          <Image className="mb-1 h-16 w-20 rounded-sm bg-secondary object-contain" src={thumbnail}
+                          <Image className="mb-1 h-16 w-20 bg-secondary object-contain" src={thumbnail}
                             width={80} height={64} alt={`Image for row ${index + 1}`} unoptimized />
                         ) : reference != null && <small className="mb-1 block text-muted-foreground">Image unavailable</small>}
                         {values[position] || "—"}
