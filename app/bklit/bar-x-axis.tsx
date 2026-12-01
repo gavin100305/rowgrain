@@ -26,6 +26,7 @@ export interface BarXAxisProps {
 interface BarXAxisLabelProps {
   label: string;
   x: number;
+  maxWidth: number;
   crosshairX: number | null;
   isHovering: boolean;
   tickerHalfWidth: number;
@@ -34,6 +35,7 @@ interface BarXAxisLabelProps {
 function BarXAxisLabel({
   label,
   x,
+  maxWidth,
   crosshairX,
   isHovering,
   tickerHalfWidth,
@@ -65,7 +67,9 @@ function BarXAxisLabel({
     >
       <m.span
         animate={{ opacity }}
-        className={cn("whitespace-nowrap text-chart-label text-xs")}
+        className={cn("shrink-0 truncate text-chart-label text-xs")}
+        style={{ maxWidth }}
+        title={label}
         initial={{ opacity: 1 }}
         transition={{ duration: 0.4, ease: "easeInOut" }}
       >
@@ -153,6 +157,7 @@ const BarXAxisInner = memo(function BarXAxisInner({
           isHovering={isHovering}
           key={`${item.label}-${item.x}`}
           label={item.label}
+          maxWidth={Math.max(0, (barScale?.step() ?? 0) - 6)}
           tickerHalfWidth={tickerHalfWidth}
           x={item.x}
         />

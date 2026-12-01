@@ -5,7 +5,6 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Bar } from "../bklit/bar";
 import { BarChart } from "../bklit/bar-chart";
 import { BarXAxis } from "../bklit/bar-x-axis";
-import { BarYAxis } from "../bklit/bar-y-axis";
 import { FunnelChart } from "../bklit/funnel-chart";
 import { NumericScatter, unitPosition } from "../bklit/numeric-scatter";
 import { RadarChart } from "../bklit/radar-chart";
@@ -31,11 +30,18 @@ const palette: Record<ChartKind, number> = {
   completeness: 0, coverage: 1, "row-checks": 3, schema: 1,
   missing: 4, makeup: 2, histogram: 0, frequency: 3, timeline: 2, funnel: 0, scatter: 1, radar: 0,
 };
+const chartLayout: Record<ChartKind, "bar" | "funnel" | "line" | "scatter" | "compact"> = {
+  coverage: "bar", "row-checks": "bar", missing: "bar", histogram: "bar", frequency: "bar",
+  funnel: "funnel", timeline: "line", scatter: "scatter",
+  radar: "compact", completeness: "compact", schema: "compact", makeup: "compact",
+};
+const plotOrder = ["bar", "funnel", "line", "scatter", "compact"];
+
 const formatPercent = new Intl.NumberFormat(undefined, { style: "percent", maximumFractionDigits: 1 });
 
-function PlotGradient({ id, color, horizontal }: { id: string; color: string; horizontal: boolean }) {
+function PlotGradient({ id, color }: { id: string; color: string }) {
   return (
-    <linearGradient id={id} x1="0%" y1={horizontal ? "0%" : "100%"} x2={horizontal ? "100%" : "0%"} y2="0%">
+    <linearGradient id={id} x1="0%" y1="100%" x2="0%" y2="0%">
       <stop stopColor={color} stopOpacity={.63} />
       <stop offset="100%" stopColor={color} />
     </linearGradient>
@@ -120,7 +126,7 @@ function FunnelPlot({ detailRows = [] }: Card) {
   return (
     <div className="eda-funnel-plot">
       <MotionConfig reducedMotion="user">
-        <FunnelChart data={stages} orientation="vertical" className="eda-funnel-art"
+        <FunnelChart data={stages} orientation="horizontal" className="eda-funnel-art"
           edges="straight" layers={3} gap={4} showPercentage={false} showLabels={false} showValues={false}
           staggerDelay={reduce ? 0 : .09} enterTransition={reduce ? { duration: 0 } : undefined} />
       </MotionConfig>
@@ -224,7 +230,6 @@ function BarPlot({ kind, report, detailRows }: Card & { kind: Exclude<ChartKind,
   const reduce = useReducedMotion();
   const color = inks[palette[kind]];
   const rows = kind === "coverage" || kind === "row-checks" ? report.missing : report[kind];
-  const horizontal = kind !== "histogram";
   const coverage = kind === "coverage";
   const points = rows.map(({ label, count }, index) => ({
     name: kind === "histogram" ? `Bin ${index + 1}` : label,
@@ -234,17 +239,17 @@ function BarPlot({ kind, report, detailRows }: Card & { kind: Exclude<ChartKind,
   const displayValue = (value: number) => coverage ? formatPercent.format(value / 100) : value.toLocaleString();
 
   return (
-    <div className="eda-bar-plot" data-bar-count={rows.length}>
+    <div className="eda-bar-plot">
       <MotionConfig reducedMotion="user">
-        <BarChart className="eda-bklit-bars" data={points} orientation={horizontal ? "horizontal" : "vertical"}
-          animationDuration={reduce ? 0 : 960} stacked={coverage} barGap={coverage ? .53 : horizontal ? .42 : .24}
-          margin={{ top: 10, left: coverage ? 110 : horizontal ? 86 : 12, right: 14, bottom: horizontal ? 10 : 34 }}>
-          {!horizontal && <Grid stroke="var(--border)" numTicksRows={4} fadeHorizontal={false} />}
-          <PlotGradient id={id} color={color} horizontal={horizontal} />
+        <BarChart className="eda-bklit-bars" data={points} orientation="vertical"
+          animationDuration={reduce ? 0 : 960} stacked={coverage} barGap={coverage ? .53 : .4}
+          margin={{ top: 10, left: 12, right: 12, bottom: 34 }}>
+          <Grid stroke="var(--border)" numTicksRows={4} fadeHorizontal={false} />
+          <PlotGradient id={id} color={color} />
           <Bar dataKey="count" fill={`url(#${id})`} stroke={color} lineCap="butt" animate={!reduce} fadedOpacity={.56} staggerDelay={.075} showValue
             valueLabelFormatter={displayValue} valueLabelColor="var(--background)" />
           {coverage && <Bar dataKey="unfilled" fill="var(--secondary)" lineCap="butt" animate={!reduce} />}
-          {horizontal ? <BarYAxis /> : <BarXAxis maxLabels={4} />}
+          <BarXAxis />
         </BarChart>
       </MotionConfig>
       <details className="eda-chart-values">
@@ -297,7 +302,8 @@ export function ChartsWorkspace({ dataset }: { dataset: CsvPreview }) {
   const cards = chartIds.flatMap((kind) => {
     const card = cardsByKind.get(kind);
     return card ? [card] : [];
-  }).slice(0, Math.max(5, Math.min(plan?.charts.length ?? 6, 7)) + Number(cardsByKind.has("scatter")) + Number(cardsByKind.has("radar")));
+  }).slice(0, Math.max(5, Math.min(plan?.charts.length ?? 6, 7)) + Number(cardsByKind.has("scatter")) + Number(cardsByKind.has("radar")))
+    .sort((a, b) => plotOrder.indexOf(chartLayout[a.kind]) - plotOrder.indexOf(chartLayout[b.kind]));
   const findings = [...new Set([...(plan?.facts ?? []), ...report.facts.map(({ id }) => id)])]
     .flatMap((id) => report.facts.filter((fact) => fact.id === id)).slice(0, 4);
 
@@ -310,7 +316,7 @@ export function ChartsWorkspace({ dataset }: { dataset: CsvPreview }) {
       </header>
       {cards.length ? <div className="eda-chart-grid">
         {cards.map((card) => (
-          <figure className="eda-chart-card" data-kind={card.kind} key={card.kind} aria-label={chartTitles[card.kind]}>
+          <figure className="eda-chart-card" data-kind={card.kind} data-layout={chartLayout[card.kind]} key={card.kind} aria-label={chartTitles[card.kind]}>
             <figcaption>
               <span className="eda-chart-scope">{card.full ? "Full dataset" : `First ${dataset.rows.length} rows`}</span>
               <h3>{chartTitles[card.kind]}</h3>

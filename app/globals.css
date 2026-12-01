@@ -818,23 +818,13 @@ html[data-theme-ripple]::view-transition {
   .eda-findings ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: .55rem; margin-top: .85rem; }
   .eda-findings li { display: flex; align-items: flex-start; gap: .55rem; padding: .7rem; background: var(--secondary); font-size: .86rem; line-height: 1.5; overflow-wrap: anywhere; }
   .eda-findings li::before { content: ""; flex: 0 0 .38rem; height: .38rem; margin-top: .43rem; background: var(--primary); }
-  .eda-chart-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: clamp(.85rem, 2vw, 1.45rem); }
+  .eda-chart-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(.85rem, 2vw, 1.45rem); }
   .eda-chart-card { padding: clamp(1rem, 2.4vw, 1.75rem); }
-  figure.eda-chart-card { display: grid; grid-template-rows: auto 1fr; grid-column: span 6; align-content: start; gap: 1.15rem; }
-  .eda-chart-grid > figure:nth-child(4n + 1) { grid-column: span 7; }
-  .eda-chart-grid > figure:nth-child(4n + 2) { grid-column: span 5; }
-  .eda-chart-grid > figure:nth-child(4n + 3) { grid-column: span 5; }
-  .eda-chart-grid > figure:nth-child(4n + 4) { grid-column: span 7; }
-  .eda-chart-grid > figure:nth-child(odd):last-child { grid-column: 1 / -1; }
+  figure.eda-chart-card { display: grid; grid-template-rows: auto 1fr; grid-column: 1 / -1; min-width: 0; align-content: start; gap: 1.15rem; }
   .eda-chart-card figcaption { padding-bottom: .8rem; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
   .eda-chart-scope { display: block; margin-bottom: .45rem; color: var(--muted-foreground); font-size: .72rem; }
   .eda-bar-plot { min-width: 0; align-self: start; }
   .eda-bklit-bars { height: clamp(11rem, 22vw, 15rem); --chart-label: var(--muted-foreground); background: color-mix(in srgb, var(--secondary) 40%, var(--card)); }
-  .eda-chart-card[data-kind="missing"] .eda-bklit-bars { min-height: 14rem; }
-  .eda-chart-card[data-kind="coverage"] .eda-bklit-bars { height: 13rem; }
-  .eda-chart-card[data-kind="coverage"] [data-bar-count="1"] .eda-bklit-bars { height: 5rem; }
-  .eda-chart-card[data-kind="coverage"] [data-bar-count="2"] .eda-bklit-bars { height: 8rem; }
-  .eda-chart-card[data-kind="coverage"] [data-bar-count="3"] .eda-bklit-bars { height: 10.5rem; }
   .eda-line-readout, .eda-line-axis { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .3rem .75rem; color: var(--muted-foreground); font-size: .76rem; font-variant-numeric: tabular-nums; }
   .eda-line-readout { min-height: 1.6rem; }
   .eda-line-readout strong { color: var(--foreground); }
@@ -848,7 +838,7 @@ html[data-theme-ripple]::view-transition {
   .eda-radar-legend .eda-donut-swatch { flex-shrink: 0; }
   .eda-radar-values { margin-top: .65rem; overflow-wrap: anywhere; }
   .eda-funnel-plot { display: grid; gap: .75rem; min-width: 0; }
-  .eda-funnel-art { height: 13rem; min-width: 0; }
+  .eda-funnel-art { height: clamp(7rem, 22vw, 13rem); min-width: 0; }
   .eda-funnel-stages li { display: grid; grid-template-columns: .48rem minmax(0, 1fr) auto minmax(3.5rem, auto); gap: .55rem; align-items: center; padding-block: .4rem; border-top: 1px solid var(--border); font-size: .8rem; overflow-wrap: anywhere; }
   .eda-funnel-share { color: var(--muted-foreground); font-variant-numeric: tabular-nums; text-align: end; }
   .eda-chart-values { margin-top: .55rem; color: var(--muted-foreground); font-size: .82rem; }
@@ -868,13 +858,11 @@ html[data-theme-ripple]::view-transition {
   .eda-donut button strong { font-variant-numeric: tabular-nums; }
   .eda-donut button[data-active="true"] { background: color-mix(in srgb, var(--primary) 10%, var(--card)); border-color: var(--primary); }
   .eda-bklit-bars [data-bar-index][data-active] rect { filter: drop-shadow(0 3px 4px rgb(0 0 0 / 30%)); }
-  @media (min-width: 44.01rem) {
-    .eda-chart-grid > figure:nth-child(odd):last-child { grid-template: auto / minmax(12rem, .55fr) minmax(0, 1.45fr); align-items: start; column-gap: 2rem; }
-    .eda-chart-grid > figure:nth-child(odd):last-child figcaption { border-bottom: 0; }
+  @media (width > 44rem) {
+    .eda-chart-grid > [data-layout="compact"] { grid-column: span 1; }
   }
   @media (max-width: 44rem) {
     .eda-chart-grid { grid-template-columns: minmax(0, 1fr); }
-    .eda-chart-grid > figure:nth-child(n) { grid-column: 1; }
   }
   @media (prefers-reduced-motion: no-preference) {
     .eda-overview, .eda-findings, .eda-chart-grid { animation: quality-card-enter 560ms cubic-bezier(.24, .68, .25, 1) backwards; }

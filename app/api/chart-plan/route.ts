@@ -5,7 +5,7 @@ const catalog: Record<ChartKind, string> = {
   coverage: "Full-dataset bar chart comparing the share of filled rows by column.",
   "row-checks": "Full-dataset bar chart comparing exact duplicate and uneven row counts.",
   schema: "Full-dataset donut counting columns by inferred type, including mixed and empty.",
-  missing: "Full-dataset horizontal bar chart comparing the columns with the most missing cells.",
+  missing: "Full-dataset vertical bar chart comparing the columns with the most missing cells.",
   makeup: "Full-column donut showing the proportion of blanks and each inferred type.",
   histogram: "Preview histogram of numeric values in the selected column.",
   frequency: "Preview frequency bars for the most common displayed values.",
