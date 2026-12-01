@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { ArrowRight, Braces, ChevronDown, Copy, Rows3, SquareDashed } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent } from "react";
 import type { ColumnProfile, CsvPreview } from "../csv/preview";
@@ -112,11 +113,16 @@ function DatasetView({ dataset }: { dataset: CsvPreview }) {
   const missingRate = dataset.rowCount
     ? new Intl.NumberFormat(undefined, { style: "percent", maximumFractionDigits: 1 }).format(missing / dataset.rowCount)
     : "—";
-  const sampleHeaders = dataset.headers.slice(0, 6);
-  const sampleRows = dataset.rows.map((values, index) => ({ values: values.slice(0, sampleHeaders.length), index }));
+  const { images } = dataset;
+  const sampleColumns = dataset.headers.slice(0, 6).map((_, index) => index);
+  if (images && !sampleColumns.includes(images.column)) sampleColumns.push(images.column);
+  const sampleRows = dataset.rows.map((values, index) => ({
+    values: sampleColumns.map((column) => values[column] ?? ""), index,
+  }));
   const term = query.trim().toLowerCase();
   const matches = sampleRows.filter(({ values }) => !term || values.some((value) => value.toLowerCase().includes(term)));
-  const visibleRows = matches.slice(0, 5);
+  const sampleLimit = images ? sampleRows.length : 5;
+  const visibleRows = matches.slice(0, sampleLimit);
 
   return (
     <div className="dataset-view">
@@ -168,9 +174,9 @@ function DatasetView({ dataset }: { dataset: CsvPreview }) {
         </section>
         <ColumnDistribution dataset={dataset} index={columnIndex} />
       </div>
-      <details className="dataset-sample">
+      <details className="dataset-sample" open={images ? true : undefined}>
         <summary>
-          <span><strong>Row sample</strong><small>Up to 5 rows · {sampleHeaders.length} {sampleHeaders.length === 1 ? "column" : "columns"}</small></span>
+          <span><strong>Row sample</strong><small>Up to {sampleLimit} rows · {sampleColumns.length} {sampleColumns.length === 1 ? "column" : "columns"}</small></span>
           <ChevronDown size={20} aria-hidden="true" />
         </summary>
         <div className="dataset-sample-content">
@@ -180,17 +186,30 @@ function DatasetView({ dataset }: { dataset: CsvPreview }) {
               <p role="status">{term
                 ? `Showing ${visibleRows.length} of ${matches.length} matches in the first ${sampleRows.length} rows.`
                 : `Showing ${visibleRows.length} of ${dataset.rowCount.toLocaleString()} rows.`}
-                {sampleHeaders.length < dataset.columnCount && ` First ${sampleHeaders.length} columns only.`}</p>
+                {sampleColumns.length < dataset.columnCount && (images && images.column >= 6
+                  ? " First 6 columns and the image column." : ` First ${sampleColumns.length} columns only.`)}</p>
             </div>
           )}
           {visibleRows.length ? (
             <div className="analysis-table" tabIndex={0} role="region" aria-label="Dataset row preview">
               <table className="dataset-table">
-                <thead><tr><th scope="col">Row</th>{sampleHeaders.map((name, index) => <th scope="col" title={name} key={index}>{name}</th>)}</tr></thead>
+                <thead><tr><th scope="col">Row</th>{sampleColumns.map((column) => (
+                  <th scope="col" title={dataset.headers[column]} key={column}>{dataset.headers[column]}</th>
+                ))}</tr></thead>
                 <tbody>{visibleRows.map(({ values, index }) => (
-                  <tr key={index}><th scope="row">{index + 1}</th>{sampleHeaders.map((_, position) => (
-                    <td key={position} title={values[position]}>{values[position] || "—"}</td>
-                  ))}</tr>
+                  <tr key={index}><th scope="row">{index + 1}</th>{sampleColumns.map((column, position) => {
+                    const reference = images?.column === column ? images.rowThumbnails[index] : null;
+                    const thumbnail = reference == null ? null : images?.thumbnails[reference];
+                    return (
+                      <td key={column} title={values[position]}>
+                        {thumbnail ? (
+                          <Image className="mb-1 h-16 w-20 rounded-sm bg-secondary object-contain" src={thumbnail}
+                            width={80} height={64} alt={`Image for row ${index + 1}`} unoptimized />
+                        ) : reference != null && <small className="mb-1 block text-muted-foreground">Image unavailable</small>}
+                        {values[position] || "—"}
+                      </td>
+                    );
+                  })}</tr>
                 ))}
                 </tbody>
               </table>

@@ -20,6 +20,12 @@ export type ColumnProfile = {
   max?: number;
 };
 
+export type ImagePreview = {
+  column: number;
+  rowThumbnails: (number | null)[];
+  thumbnails: (string | null)[];
+};
+
 export type CsvPreview = {
   name: string;
   rowCount: number;
@@ -29,6 +35,7 @@ export type CsvPreview = {
   unevenRows: number;
   duplicateRows: number;
   columns: ColumnProfile[];
+  images?: ImagePreview;
 };
 
 export type CsvReply = { preview: CsvPreview } | { error: string };

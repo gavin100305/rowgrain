@@ -148,6 +148,7 @@ export function CsvWorkspace() {
           </p>
         )}
         <p className="import-note">CSV and XLSX uploads can be up to 50 MiB. A ZIP can contain one CSV up to 512 MiB extracted or one XLSX up to 50 MiB. Excel uses the first sheet. Use the first row for headers.</p>
+        <p className="import-note">For ZIP image previews, add an <code>image_path</code> column with paths relative to the table, such as <code>images/photo.webp</code>. Use PNG, JPEG, or WebP files up to 8 MiB each.</p>
       </div>
     </section>
   );

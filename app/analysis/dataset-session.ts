@@ -1,4 +1,4 @@
-import type { CsvPreview } from "../csv/preview";
+import { PREVIEW_ROWS, type CsvPreview } from "../csv/preview";
 
 const storageKey = "rowgrain:dataset:v1";
 export type DatasetSession = { dataset: CsvPreview; saved: boolean; revision: number };
@@ -27,6 +27,21 @@ function isPreview(value: CsvPreview | null): value is CsvPreview {
       Number.isSafeInteger(column.present) && column.present >= 0 && column.present <= value.rowCount &&
       column.types && typeof column.types === "object" && !Array.isArray(column.types) &&
       Object.values(column.types).every((count) => Number.isSafeInteger(count)));
+}
+
+function discardInvalidImages(dataset: CsvPreview) {
+  const images = dataset.images;
+  if (!images) return;
+  const { column, rowThumbnails, thumbnails } = images;
+  if (!Number.isInteger(column) || column < 0 || column >= dataset.headers.length ||
+    !Array.isArray(thumbnails) || thumbnails.length > PREVIEW_ROWS ||
+    !thumbnails.every((thumbnail) => thumbnail === null ||
+      (typeof thumbnail === "string" && thumbnail.length <= 64 * 1024 && /^data:image\/(?:webp|png);base64,[a-z\d+/]+=*$/i.test(thumbnail))) ||
+    !Array.isArray(rowThumbnails) || rowThumbnails.length !== dataset.rows.length ||
+    !rowThumbnails.every((index) => index === null ||
+      (Number.isInteger(index) && index >= 0 && index < thumbnails.length))) {
+    delete dataset.images;
+  }
 }
 
 export function setDataset(dataset: CsvPreview) {
@@ -58,7 +73,12 @@ export function getDatasetSession() {
   try {
     const stored = window.localStorage.getItem(storageKey);
     const dataset = stored ? JSON.parse(stored) as CsvPreview | null : null;
-    session = isPreview(dataset) ? { dataset, saved: true, revision } : null;
+    if (isPreview(dataset)) {
+      discardInvalidImages(dataset);
+      session = { dataset, saved: true, revision };
+    } else {
+      session = null;
+    }
   } catch {
     session = null;
   }

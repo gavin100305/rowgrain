@@ -1,6 +1,7 @@
 import Papa from "papaparse";
 import { BlobReader, ZipReader } from "@zip.js/zip.js";
 
+import { readArchiveImages } from "./archive-images";
 import { datasetSizeError, MAX_DATA_BYTES, MAX_ZIPPED_CSV_BYTES, PREVIEW_COLUMNS, PREVIEW_ROWS, type ColumnProfile, type CsvPreview, type CsvWorkerMessage } from "./preview";
 
 const peek = (value: string) => value.length > 240 ? value.slice(0, 240) + "…" : value;
@@ -109,7 +110,10 @@ async function createLargeCsvWriter(addRow: (row: string[]) => void, total: numb
   });
 }
 
-async function openArchive(file: File, addRow: (row: string[]) => void, reportProgress: (percent: number) => void) {
+async function readArchive(
+  file: File, preview: CsvPreview, addRow: (row: string[]) => void,
+  reportProgress: (percent: number) => void, imageReferences: { column: number; paths: string[] },
+) {
   const archive = new ZipReader(new BlobReader(file));
   try {
     const tables = [];
@@ -121,27 +125,29 @@ async function openArchive(file: File, addRow: (row: string[]) => void, reportPr
     const [entry] = tables;
     if (tables.length !== 1) throw new Error("A ZIP must contain exactly one CSV or XLSX file.");
     if (entry.encrypted) throw new Error("Choose a ZIP without password protection.");
-    const name = entry.filename.split("/").pop() || entry.filename;
+    const name = entry.filename.replaceAll("\\", "/").split("/").pop() || entry.filename;
+    preview.name = name;
     if (/\.csv$/i.test(name) && entry.uncompressedSize > MAX_DATA_BYTES) {
       if (entry.uncompressedSize > MAX_ZIPPED_CSV_BYTES) throw new Error("The extracted CSV must be 512 MiB or smaller.");
       reportProgress(0);
       const writer = await createLargeCsvWriter(addRow, entry.uncompressedSize, reportProgress);
       await entry.getData(writer, { useWebWorkers: false, checkSignature: true });
-      return name;
-    }
-    if (entry.uncompressedSize > MAX_DATA_BYTES) throw new Error("The extracted XLSX must be 50 MiB or smaller.");
+    } else {
+      if (entry.uncompressedSize > MAX_DATA_BYTES) throw new Error("The extracted XLSX must be 50 MiB or smaller.");
 
-    const chunks: BlobPart[] = [];
-    let bytes = 0;
-    const writer = new WritableStream<Uint8Array>({
-      write(chunk) {
-        bytes += chunk.byteLength;
-        if (bytes > MAX_DATA_BYTES) throw new Error("The extracted dataset must be 50 MiB or smaller.");
-        chunks.push(chunk.slice());
-      },
-    });
-    await entry.getData(writer, { useWebWorkers: false, checkSignature: true });
-    return new File(chunks, name);
+      const chunks: BlobPart[] = [];
+      let bytes = 0;
+      const writer = new WritableStream<Uint8Array>({
+        write(chunk) {
+          bytes += chunk.byteLength;
+          if (bytes > MAX_DATA_BYTES) throw new Error("The extracted dataset must be 50 MiB or smaller.");
+          chunks.push(chunk.slice());
+        },
+      });
+      await entry.getData(writer, { useWebWorkers: false, checkSignature: true });
+      await readTable(new File(chunks, name), addRow);
+    }
+    preview.images = await readArchiveImages(archive, entry.filename, imageReferences.column, imageReferences.paths);
   } finally {
     await archive.close();
   }
@@ -166,6 +172,40 @@ async function checkWorkbook(file: File) {
   }
 }
 
+async function readTable(source: File, addRow: (row: string[]) => void) {
+  if (/\.xlsx$/i.test(source.name)) {
+    await checkWorkbook(source);
+    const { readSheet } = await import("read-excel-file/web-worker");
+    const rows = await readSheet(source, 1, { parseNumber: (value) => value });
+    for (const row of rows) {
+      addRow(row.map((cell) => cell instanceof Date ? cell.toISOString() : String(cell ?? "")));
+    }
+    return;
+  }
+
+  let text: string;
+  try {
+    text = new TextDecoder("utf-8", { fatal: true }).decode(await source.arrayBuffer());
+  } catch {
+    throw new Error("Save the CSV as UTF-8 and try again.");
+  }
+  if (!text.trim() || text.includes("\0")) throw new Error("This file doesn’t contain readable CSV text.");
+  let malformed = false;
+  Papa.parse<string[]>(text, {
+    delimitersToGuess: csvDelimiters,
+    skipEmptyLines: "greedy",
+    step({ data, errors }, parser) {
+      if (errors.some((error) => error.type === "Quotes")) {
+        malformed = true;
+        parser.abort();
+        return;
+      }
+      addRow(data);
+    },
+  });
+  if (malformed) throw new Error("The CSV has an unclosed quoted field. Check the file and try again.");
+}
+
 self.onmessage = async ({ data: file }: MessageEvent<File>) => {
   const reply = (message: CsvWorkerMessage) => self.postMessage(message);
   try {
@@ -175,48 +215,25 @@ self.onmessage = async ({ data: file }: MessageEvent<File>) => {
       name: file.name, rowCount: 0, columnCount: 0, headers: [], rows: [], unevenRows: 0, duplicateRows: 0, columns: [],
     };
 
+    const zipped = /\.zip$/i.test(file.name);
+    const imageReferences = { column: -1, paths: [] as string[] };
     const seenRows = new Set<string>();
     function addRow(row: string[]) {
       if (preview.columnCount) {
         const key = JSON.stringify(row);
         if (seenRows.has(key)) preview.duplicateRows++;
         else seenRows.add(key);
+        if (imageReferences.column >= 0 && preview.rows.length < PREVIEW_ROWS) {
+          imageReferences.paths.push(row[imageReferences.column]?.trim() ?? "");
+        }
+      } else if (zipped) {
+        imageReferences.column = row.slice(0, PREVIEW_COLUMNS).findIndex((name) => name.trim().toLowerCase() === "image_path");
       }
       profileRow(preview, row);
     }
 
-    const source = /\.zip$/i.test(file.name) ? await openArchive(file, addRow, (progress) => reply({ progress })) : file;
-    preview.name = typeof source === "string" ? source : source.name;
-    if (typeof source !== "string" && /\.xlsx$/i.test(source.name)) {
-      await checkWorkbook(source);
-      const { readSheet } = await import("read-excel-file/web-worker");
-      const rows = await readSheet(source, 1, { parseNumber: (value) => value });
-      for (const row of rows) {
-        addRow(row.map((cell) => cell instanceof Date ? cell.toISOString() : String(cell ?? "")));
-      }
-    } else if (typeof source !== "string") {
-      let text: string;
-      try {
-        text = new TextDecoder("utf-8", { fatal: true }).decode(await source.arrayBuffer());
-      } catch {
-        throw new Error("Save the CSV as UTF-8 and try again.");
-      }
-      if (!text.trim() || text.includes("\0")) throw new Error("This file doesn’t contain readable CSV text.");
-      let malformed = false;
-      Papa.parse<string[]>(text, {
-        delimitersToGuess: csvDelimiters,
-        skipEmptyLines: "greedy",
-        step({ data, errors }, parser) {
-          if (errors.some((error) => error.type === "Quotes")) {
-            malformed = true;
-            parser.abort();
-            return;
-          }
-          addRow(data);
-        },
-      });
-      if (malformed) throw new Error("The CSV has an unclosed quoted field. Check the file and try again.");
-    }
+    if (zipped) await readArchive(file, preview, addRow, (progress) => reply({ progress }), imageReferences);
+    else await readTable(file, addRow);
     if (!preview.columnCount) throw new Error("Add a header row to the dataset and try again.");
     reply({ preview });
   } catch (error) {
