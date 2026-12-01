@@ -116,6 +116,8 @@ export interface SparklineBaseProps<T> {
   /** Controlled hovered index. Pass `null` for "not hovering". */
   hoverIndex?: number | null;
   onHoverChange?: (index: number | null, datum: T | null) => void;
+  /** Select a datum with a click or tap. */
+  onSelect?: (index: number, datum: T) => void;
   /** Accessible summary. Generated from the data when omitted. */
   "aria-label"?: string;
   className?: string;
@@ -380,6 +382,7 @@ function SparklineFrame<T>({
     interactive = true,
     hoverIndex: hoverIndexProp,
     onHoverChange,
+    onSelect,
     className,
     style,
   } = config;
@@ -421,24 +424,11 @@ function SparklineFrame<T>({
     onHoverChange
   );
 
-  const handlePointerMove = useCallback(
-    (event: PointerEvent<SVGSVGElement>) => {
-      const rect = event.currentTarget.getBoundingClientRect();
-      setHoverIndex(
-        sparklineIndexAtX(event.clientX - rect.left, {
-          count: values.length,
-          width,
-          padding,
-          kind,
-        })
-      );
-    },
-    [setHoverIndex, values.length, width, padding, kind]
-  );
-  const handlePointerLeave = useCallback(
-    () => setHoverIndex(null),
-    [setHoverIndex]
-  );
+  const indexAt = (clientX: number, target: SVGSVGElement) =>
+    sparklineIndexAtX(clientX - target.getBoundingClientRect().left, { count: values.length, width, padding, kind });
+  const handlePointerMove = (event: PointerEvent<SVGSVGElement>) =>
+    setHoverIndex(indexAt(event.clientX, event.currentTarget));
+  const handlePointerLeave = () => setHoverIndex(null);
 
   const label = config["aria-label"] ?? describeSparkline(values);
 
@@ -457,6 +447,11 @@ function SparklineFrame<T>({
           aria-label={label}
           className="block overflow-visible"
           height={height}
+          onClick={onSelect && interactive ? (event) => {
+            const index = indexAt(event.clientX, event.currentTarget);
+            if (index !== null) onSelect(index, data[index]);
+          } : undefined}
+          onPointerCancel={interactive ? handlePointerLeave : undefined}
           onPointerLeave={interactive ? handlePointerLeave : undefined}
           onPointerMove={interactive ? handlePointerMove : undefined}
           role="img"

@@ -1,7 +1,9 @@
 "use client";
 
 import { MotionConfig, useReducedMotion } from "motion/react";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { scaleLinear } from "d3-scale";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { type CSSProperties, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Bar } from "../bklit/bar";
 import { BarChart } from "../bklit/bar-chart";
 import { BarXAxis } from "../bklit/bar-x-axis";
@@ -12,7 +14,7 @@ import { RadarArea } from "../bklit/radar-area";
 import { RadarAxis } from "../bklit/radar-axis";
 import { RadarGrid } from "../bklit/radar-grid";
 import { RadarLabels } from "../bklit/radar-labels";
-import { LineSparkline } from "../bklit/sparkline";
+import { AreaSparkline } from "../bklit/sparkline";
 import { Grid } from "../bklit/grid";
 import { ChartNumber } from "../bklit/chart-number";
 import { useElementSize } from "../bklit/chart-parent-size";
@@ -25,11 +27,8 @@ type Report = ReturnType<typeof inspectDataset>;
 type Card = Report["cards"][number];
 type Plan = { charts: ChartKind[]; facts: string[] };
 
-const inks = ["var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)", "var(--primary)"];
-const palette: Record<ChartKind, number> = {
-  completeness: 0, coverage: 1, "row-checks": 3, schema: 1,
-  missing: 4, makeup: 2, histogram: 0, frequency: 3, timeline: 2, funnel: 0, scatter: 1, radar: 0,
-};
+const inks = ["var(--viz-teal)", "var(--viz-violet)", "var(--viz-amber)", "var(--viz-pink)", "var(--viz-coral)", "var(--viz-blue)"];
+const compositionPalette = { completeness: 0, schema: 1, makeup: 2 } as const;
 const chartLayout: Record<ChartKind, "bar" | "funnel" | "line" | "scatter" | "compact"> = {
   coverage: "bar", "row-checks": "bar", missing: "bar", histogram: "bar", frequency: "bar",
   funnel: "funnel", timeline: "line", scatter: "scatter",
@@ -39,25 +38,26 @@ const plotOrder = ["bar", "funnel", "line", "scatter", "compact"];
 
 const formatPercent = new Intl.NumberFormat(undefined, { style: "percent", maximumFractionDigits: 1 });
 
-function PlotGradient({ id, color }: { id: string; color: string }) {
+function PlotGradient({ id }: { id: string }) {
   return (
     <linearGradient id={id} x1="0%" y1="100%" x2="0%" y2="0%">
-      <stop stopColor={color} stopOpacity={.63} />
-      <stop offset="100%" stopColor={color} />
+      <stop stopColor="var(--plot-ink)" />
+      <stop offset="100%" stopColor="var(--plot-bright)" />
     </linearGradient>
   );
 }
 
-function CompositionPlot({ kind, report }: Card) {
+function CompositionPlot({ kind, report }: Card & { kind: keyof typeof compositionPalette }) {
   const reduce = useReducedMotion();
   const [hovered, setHovered] = useState<number | null>(null);
   const [selection, setSelection] = useState<number | null>(null);
-  const active = hovered ?? selection;
+  const [focused, setFocused] = useState<number | null>(null);
+  const active = hovered ?? focused ?? selection;
   const dial = useRef<HTMLDivElement>(null);
   const { width } = useElementSize(dial);
   const slices = report.makeup.map((item, i) => ({
     ...item,
-    color: item.label === "Missing" ? inks[4] : inks[(palette[kind] + i) % inks.length],
+    color: item.label === "Missing" ? inks[4] : inks[(compositionPalette[kind] + i) % inks.length],
   }));
   const total = slices.reduce((sum, item) => sum + item.value, 0);
   const selected = active === null ? undefined : slices[active];
@@ -69,9 +69,9 @@ function CompositionPlot({ kind, report }: Card) {
     <div className="eda-donut">
       <MotionConfig reducedMotion="user">
         <div className="eda-donut-chart" ref={dial}>
-          <PieChart className="eda-donut-art" data={slices} innerRadius={width * .29} padAngle={.045}
-            hoverOffset={Math.min(15, width * .075)} hoveredIndex={active} onHoverChange={setHovered}>
-            {slices.map(({ label }, index) => <PieSlice key={label} index={index} animate={false} hoverEffect={reduce ? "none" : "translate"} />)}
+          <PieChart className="eda-donut-art" data={slices} innerRadius={width * .265} padAngle={.055} cornerRadius={5}
+            hoverOffset={Math.min(11, width * .06)} hoveredIndex={active} onHoverChange={setHovered}>
+            {slices.map(({ label }, index) => <PieSlice key={label} index={index} animate={false} showGlow hoverEffect={reduce ? "none" : "translate"} />)}
           </PieChart>
           <div className="eda-donut-center" aria-hidden="true"><ChartNumber key={String(percent)} value={center} percent={percent} fractional={percent} /><span>{caption}</span></div>
         </div>
@@ -79,9 +79,11 @@ function CompositionPlot({ kind, report }: Card) {
       <ul>
         {slices.map(({ label, value, color }, index) => (
           <li key={label}>
-            <button type="button" aria-pressed={selection === index} data-active={active === index}
-              onPointerEnter={() => setHovered(index)} onPointerLeave={() => setHovered(null)}
-              onFocus={() => setHovered(index)} onBlur={() => setHovered(null)}
+            <button type="button" aria-pressed={selection === index} data-active={active === index} style={{ "--slice-ink": color } as CSSProperties}
+              onPointerEnter={(event) => { if (event.pointerType !== "touch") setHovered(index); }}
+              onPointerLeave={() => setHovered(null)}
+              onFocus={(event) => { if (event.currentTarget.matches(":focus-visible")) setFocused(index); }}
+              onBlur={() => setFocused(null)}
               onClick={() => setSelection((previous) => previous === index ? null : index)}>
               <span className="eda-donut-swatch" style={{ background: color }} aria-hidden="true" />
               <span>{label}</span><strong>{value.toLocaleString()}</strong>
@@ -94,20 +96,43 @@ function CompositionPlot({ kind, report }: Card) {
 }
 
 function TimelinePlot({ report }: Card) {
-  const { buckets, step } = dateBuckets(report.timeline);
-  const [active, setActive] = useState<number | null>(null);
-  const point = active === null ? null : buckets[active];
+  const { buckets, step, peakIndex, maximum, ticks } = useMemo(() => {
+    const { buckets, step } = dateBuckets(report.timeline);
+    const peakIndex = buckets.reduce((highest, bucket, index) => bucket.count > buckets[highest].count ? index : highest, 0);
+    const peakCount = buckets[peakIndex].count;
+    const scale = scaleLinear().domain([0, peakCount]).nice(Math.min(4, peakCount));
+    return { buckets, step, peakIndex, maximum: scale.domain()[1], ticks: scale.ticks(Math.min(4, peakCount)) };
+  }, [report.timeline]);
+  const [hovered, setHovered] = useState<number | null>(null);
+  const [selected, setSelected] = useState<number | null>(null);
+  const active = hovered ?? selected;
+  const selectedIndex = selected ?? peakIndex;
+  const point = buckets[active ?? peakIndex];
 
   return (
-    <div className="eda-bar-plot">
-      <div className="eda-line-readout">
-        <span>{point?.range ?? (step === 1 ? "Daily record count" : `Records per ${step.toLocaleString()} days`)}</span>
-        {point && <strong>{point.count.toLocaleString()} records</strong>}
+    <div className="eda-timeline">
+      <div className="eda-timeline-header">
+        <div className="eda-timeline-readout">
+          <div><ChartNumber value={point.count} percent={false} /> <span>{point.count === 1 ? "record" : "records"}</span></div>
+          <span>{active === null ? "Peak · " : ""}{point.range}</span>
+        </div>
+        <div className="eda-timeline-controls">
+          <button type="button" aria-label="Previous time interval" disabled={selectedIndex === 0} onClick={() => setSelected(selectedIndex - 1)}><ChevronLeft size={18} aria-hidden="true" /></button>
+          <button type="button" aria-label="Next time interval" disabled={selectedIndex === buckets.length - 1} onClick={() => setSelected(selectedIndex + 1)}><ChevronRight size={18} aria-hidden="true" /></button>
+        </div>
+        <span className="sr-only" aria-live="polite">{selected !== null && `${buckets[selected].range}: ${buckets[selected].count.toLocaleString()} ${buckets[selected].count === 1 ? "record" : "records"}`}</span>
       </div>
-      <LineSparkline data={buckets} dataKey="count" height={156} padding={12} strokeWidth={2.5}
-        color={inks[palette.timeline]} curve="linear" yDomain={[0, undefined]} endDot
-        onHoverChange={setActive} aria-label="Sample record count over time" />
-      <div className="eda-line-axis"><span>{buckets[0].label}</span><span>{report.timeline.at(-1)?.label}</span></div>
+      <div className="eda-timeline-chart">
+        <div className="eda-timeline-scale" aria-hidden="true">
+          {ticks.map((tick) => <span key={tick} style={{ bottom: `${tick / maximum * 100}%` }}>{tick.toLocaleString()}</span>)}
+        </div>
+        <AreaSparkline data={buckets} dataKey="count" height={230} padding={{ top: 12, bottom: 12, left: 0, right: 5 }} strokeWidth={3}
+          color="var(--timeline-ink)" curve="monotone" yDomain={[0, maximum]} fillOpacity={.65} endDot crosshair="gradient"
+          hoverIndex={active} onHoverChange={setHovered} onSelect={(index) => { setHovered(null); setSelected(index); }}
+          animationDuration={600} inactiveOpacity={.77} springConfig={{ stiffness: 420, damping: 37 }}
+          aria-label={step === 1 ? "Preview records per day" : `Preview records per ${step} days`} />
+      </div>
+      <div className="eda-timeline-dates"><span>{buckets[0].label}</span><span>{buckets.at(-1)?.label}</span></div>
       <details className="eda-chart-values"><summary>View values</summary><dl>
         {buckets.map(({ label, range, count }) => <div key={label}><dt>{range}</dt><dd>{count.toLocaleString()}</dd></div>)}
       </dl></details>
@@ -158,7 +183,7 @@ function ScatterPlot({ data }: { data: NonNullable<Card["scatter"]> }) {
       <div className="eda-line-readout">
         <span>Y · {data.yLabel}</span>
       </div>
-      <NumericScatter points={data.points} color={inks[palette.scatter]} active={active} onPointChange={setActive} />
+      <NumericScatter points={data.points} color="var(--plot-ink)" active={active} onPointChange={setActive} />
       <div className="eda-line-axis"><span>X · {data.xLabel}</span>
         {point && <strong>Row {point.row} · X {displayNumber(point.x)} · Y {displayNumber(point.y)}</strong>}
       </div>
@@ -221,42 +246,58 @@ function ChartPlot(card: Card) {
   if (kind === "radar") return card.radar && <RadarPlot data={card.radar} />;
   if (kind === "timeline") return <TimelinePlot {...card} />;
   if (kind === "funnel") return <FunnelPlot {...card} />;
-  if (kind === "makeup" || kind === "schema" || kind === "completeness") return <CompositionPlot {...card} />;
+  if (kind === "makeup" || kind === "schema" || kind === "completeness") return <CompositionPlot {...card} kind={kind} />;
   return <BarPlot {...card} kind={kind} />;
 }
 
 function BarPlot({ kind, report, detailRows }: Card & { kind: Exclude<ChartKind, "makeup" | "schema" | "completeness" | "timeline" | "funnel" | "scatter" | "radar"> }) {
   const id = useId();
   const reduce = useReducedMotion();
-  const color = inks[palette[kind]];
   const rows = kind === "coverage" || kind === "row-checks" ? report.missing : report[kind];
-  const coverage = kind === "coverage";
-  const points = rows.map(({ label, count }, index) => ({
-    name: kind === "histogram" ? `Bin ${index + 1}` : label,
-    count,
-    ...(coverage ? { unfilled: 100 - count } : {}),
-  }));
-  const displayValue = (value: number) => coverage ? formatPercent.format(value / 100) : value.toLocaleString();
+  if (kind !== "histogram") {
+    const coverage = kind === "coverage";
+    const maximum = coverage ? 100 : Math.max(1, ...rows.map(({ count }) => count));
+    const displayValue = (value: number) => coverage ? formatPercent.format(value / 100) : value.toLocaleString();
+    return (
+      <div className="eda-bar-plot">
+        <ul className="eda-rank-bars">
+          {rows.map(({ label, count }, index) => (
+            <li key={label} style={{ "--rank-index": index } as CSSProperties}>
+              <span>{label}</span><strong>{displayValue(count)}</strong>
+              <div className="eda-rank-track" aria-hidden="true"><div style={{ width: `${count / maximum * 100}%` }} /></div>
+            </li>
+          ))}
+        </ul>
+        {detailRows && detailRows.length > rows.length && (
+          <details className="eda-chart-values"><summary>View all values</summary><dl>
+            {detailRows.map(({ label, count }) => <div key={label}><dt>{label}</dt><dd>{displayValue(count)}</dd></div>)}
+          </dl></details>
+        )}
+      </div>
+    );
+  }
+
+  const showRanges = new Set(rows.map(({ label }) => label)).size === rows.length;
+  const points = rows.map(({ label, count }, index) => ({ name: showRanges ? label : `Bin ${index + 1}`, count }));
 
   return (
     <div className="eda-bar-plot">
       <MotionConfig reducedMotion="user">
         <BarChart className="eda-bklit-bars" data={points} orientation="vertical"
-          animationDuration={reduce ? 0 : 960} stacked={coverage} barGap={coverage ? .53 : .4}
-          margin={{ top: 10, left: 12, right: 12, bottom: 34 }}>
+          animationDuration={reduce ? 0 : 620} barGap={.09}
+          margin={{ top: 16, left: 12, right: 12, bottom: 34 }}>
           <Grid stroke="var(--border)" numTicksRows={4} fadeHorizontal={false} />
-          <PlotGradient id={id} color={color} />
-          <Bar dataKey="count" fill={`url(#${id})`} stroke={color} lineCap="butt" animate={!reduce} fadedOpacity={.56} staggerDelay={.075} showValue
-            valueLabelFormatter={displayValue} valueLabelColor="var(--background)" />
-          {coverage && <Bar dataKey="unfilled" fill="var(--secondary)" lineCap="butt" animate={!reduce} />}
-          <BarXAxis />
+          <PlotGradient id={id} />
+          <Bar dataKey="count" fill={`url(#${id})`} stroke="var(--plot-ink)" lineCap={5} animate={!reduce} fadedOpacity={.56} staggerDelay={.035} showValue
+            valueLabelColor="#fff" valueLabelClassName="eda-histogram-value" />
+          <BarXAxis tickerHalfWidth={0} />
         </BarChart>
       </MotionConfig>
       <details className="eda-chart-values">
         <summary>View values</summary>
         <dl>
-          {(detailRows ?? rows).map(({ label, count }, index) => (
-            <div key={index}><dt>{kind === "histogram" ? `Bin ${index + 1} · ${label}` : label}</dt><dd>{displayValue(count)}</dd></div>
+          {rows.map(({ label, count }, index) => (
+            <div key={index}><dt>{label}</dt><dd>{count.toLocaleString()}</dd></div>
           ))}
         </dl>
       </details>
