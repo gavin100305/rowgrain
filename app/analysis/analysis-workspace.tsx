@@ -242,11 +242,13 @@ function DatasetAnalysis({ session }: { session: DatasetSession }) {
   const imagesTab = baseTabs.length;
   const [clearError, setClearError] = useState(false);
   const [tab, setTab] = useState(0);
+  const [openedPrompt, setOpenedPrompt] = useState(false);
   const [imageSelection, setImageSelection] = useState<ImageSelection | null>(null);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   function selectTab(index: number) {
     setTab(index);
+    if (tabs[index] === "Agent Prompt") setOpenedPrompt(true);
     tabRefs.current[index]?.focus();
   }
 
@@ -282,12 +284,12 @@ function DatasetAnalysis({ session }: { session: DatasetSession }) {
         {tabs.map((label, index) => (
           <button type="button" key={label} role="tab" id={`analysis-tab-${index}`} aria-selected={tab === index}
             aria-controls={`analysis-panel-${index}`} tabIndex={tab === index ? 0 : -1}
-            ref={(node) => { tabRefs.current[index] = node; }} onClick={() => setTab(index)} onKeyDown={(event) => onTabKey(event, index)}>{label}</button>
+            ref={(node) => { tabRefs.current[index] = node; }} onClick={() => selectTab(index)} onKeyDown={(event) => onTabKey(event, index)}>{label}</button>
         ))}
       </div>
       {tabs.map((label, index) => (
         <section key={label} className={label === "Agent Prompt" ? "analysis-panel" : "analysis-panel analysis-card-panel"} role="tabpanel" id={`analysis-panel-${index}`} aria-labelledby={`analysis-tab-${index}`} hidden={tab !== index} tabIndex={0}>
-          {label === "Agent Prompt" && <AgentPrompt dataset={dataset} />}
+          {label === "Agent Prompt" && openedPrompt && <AgentPrompt dataset={dataset} />}
           {tab === index && [
             <DataQuality key="quality" dataset={dataset} openDataset={() => selectTab(1)} />,
             <DatasetView key="dataset" dataset={dataset} />,
