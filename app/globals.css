@@ -940,6 +940,7 @@ html[data-theme-ripple]::view-transition {
     .eda-findings { animation-delay: 200ms; }
   }
   .analysis-prompt { width: 100%; min-height: 14rem; padding: .85rem; margin-top: 1rem; border: 1px solid var(--border); border-radius: 0; background: var(--background); font: .85rem/1.55 ui-monospace, monospace; resize: vertical; }
+  .analysis-controls .primary-upload:disabled { opacity: .65; cursor: wait; translate: none; background: var(--primary); }
   .image-gallery { display: grid; gap: 1rem; min-width: 0; }
   .image-gallery-header, .image-gallery-selection, .image-gallery-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .65rem 1.25rem; }
   .image-gallery-header {

@@ -24,7 +24,7 @@ function distribution(values: string[]) {
   return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 }
 
-function summarizeImages(images: ImagePreview) {
+export function summarizeImages(images: ImagePreview) {
   const sizes: string[] = [];
   const ratios: string[] = [];
   const rowsByFile = new Map<number, number[]>();
