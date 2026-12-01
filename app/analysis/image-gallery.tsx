@@ -4,6 +4,7 @@ import Image from "next/image";
 import { ImageOff } from "lucide-react";
 import { useState } from "react";
 import type { CsvPreview, ImagePreview } from "../csv/preview";
+import { ImageQuality } from "./image-quality";
 
 export type ImageSelection = { label: string; rows: number[] };
 
@@ -29,9 +30,10 @@ export function ImageGallery({ dataset, images, selection, onClear, onBack }: {
     if (matchingRows && !matchingRows.has(row)) return [];
     const reference = images.rowThumbnails[row];
     const thumbnail = reference == null ? null : images.thumbnails[reference];
+    const metadata = reference == null ? null : images.metadata?.[reference];
     const status = thumbnail ? "available" : reference == null ? "blank" : "unavailable";
     const path = values[images.column]?.trim() ?? "";
-    return [{ row, thumbnail, status, path }];
+    return [{ row, thumbnail, metadata, status, path }];
   });
   const visible = items.filter(({ status, path, row }) =>
     (filter === "all" || status === filter) && (!term || path.toLowerCase().includes(term) || `row ${row + 1}`.includes(term)));
@@ -45,6 +47,7 @@ export function ImageGallery({ dataset, images, selection, onClear, onBack }: {
         </div>
         {selection && <button type="button" className="analysis-text-action" onClick={onBack}>Back to charts</button>}
       </header>
+      <ImageQuality images={images} open={!selection} />
       {selection && (
         <div className="image-gallery-selection">
           <p><span>Chart selection</span><strong>{selection.label}</strong></p>
@@ -70,7 +73,7 @@ export function ImageGallery({ dataset, images, selection, onClear, onBack }: {
       <p role="status" className="image-gallery-count">Showing {visible.length} of {items.length} {items.length === 1 ? "row" : "rows"}.</p>
       {visible.length ? (
         <ul className="image-gallery-grid">
-          {visible.map(({ row, thumbnail, status, path }) => (
+          {visible.map(({ row, thumbnail, metadata, status, path }) => (
             <li key={row}>
               <div className="image-gallery-frame">
                 {thumbnail ? <Image src={thumbnail} alt={`Image for row ${row + 1}`} width={96} height={96} unoptimized /> : (
@@ -79,6 +82,7 @@ export function ImageGallery({ dataset, images, selection, onClear, onBack }: {
               </div>
               <div className="image-gallery-caption">
                 <strong>Row {row + 1}</strong>
+                {metadata && <span>{metadata.width} × {metadata.height} px</span>}
                 {path && <span title={path}>{path}</span>}
               </div>
             </li>

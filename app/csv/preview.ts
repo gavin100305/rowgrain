@@ -20,10 +20,19 @@ export type ColumnProfile = {
   max?: number;
 };
 
+export const IMAGE_FINGERPRINT_SIZE = 12;
+
+export type ImageMetadata = {
+  width: number;
+  height: number;
+  fingerprint?: string;
+};
+
 export type ImagePreview = {
   column: number;
   rowThumbnails: (number | null)[];
   thumbnails: (string | null)[];
+  metadata?: (ImageMetadata | null)[];
 };
 
 export type CsvPreview = {

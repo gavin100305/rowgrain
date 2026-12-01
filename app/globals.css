@@ -991,6 +991,22 @@ html[data-theme-ripple]::view-transition {
   .image-gallery-header h2 { font-size: clamp(2rem, 5vw, 3.2rem); }
   .image-gallery-header p, .image-gallery-count { color: var(--muted-foreground); font-size: .85rem; }
   .image-gallery-header p { margin-top: .4rem; }
+  .image-quality { min-width: 0; padding: .4rem clamp(.8rem, 2vw, 1.2rem); border: 1px solid var(--border); background: var(--card); }
+  .image-quality summary { min-height: 44px; padding-block: .65rem; cursor: pointer; font-weight: 650; }
+  .image-quality summary span { margin-inline-start: .55rem; color: var(--muted-foreground); font-size: .8rem; font-weight: 400; }
+  .image-quality-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .65rem; padding-block: .25rem .65rem; }
+  .image-quality-grid > p, .image-quality-card p { color: var(--muted-foreground); font-size: .8rem; }
+  .image-quality-grid > p { grid-column: 1 / -1; }
+  .image-quality-card { min-width: 0; padding: .75rem; border: 1px solid var(--border); background: var(--background); }
+  .image-quality-card h3 { margin-bottom: .45rem; font-size: 1.1rem; }
+  .image-quality-card ul { display: grid; gap: .4rem; max-height: 11rem; overflow: auto; }
+  .image-quality-card li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: .2rem .6rem; font-size: .8rem; font-variant-numeric: tabular-nums; }
+  .image-quality-card li > strong { overflow-wrap: anywhere; }
+  .image-quality-track { grid-column: 1 / -1; overflow: hidden; background: var(--secondary); }
+  .image-quality-track > span { display: block; height: .35rem; background: var(--primary); }
+  .image-quality-duplicates p + :is(p, ul) { margin-top: .55rem; }
+  .image-quality-duplicates li { grid-template-columns: minmax(0, auto) minmax(0, 1fr); padding-top: .35rem; border-top: 1px solid var(--border); }
+  .image-quality-duplicates li > span { overflow-wrap: anywhere; }
   .image-gallery-selection { padding: .45rem 1rem; border-inline-start: 3px solid var(--chart-3); background: var(--secondary); }
   .image-gallery-selection p { display: grid; min-width: 0; gap: .2rem; overflow-wrap: anywhere; }
   .image-gallery-selection span { color: var(--muted-foreground); font-size: .76rem; }

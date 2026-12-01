@@ -1,4 +1,4 @@
-import { PREVIEW_ROWS, type CsvPreview } from "../csv/preview";
+import { IMAGE_FINGERPRINT_SIZE, PREVIEW_ROWS, type CsvPreview } from "../csv/preview";
 
 const storageKey = "rowgrain:dataset:v1";
 export type DatasetSession = { dataset: CsvPreview; saved: boolean; revision: number };
@@ -41,6 +41,16 @@ function discardInvalidImages(dataset: CsvPreview) {
     !rowThumbnails.every((index) => index === null ||
       (Number.isInteger(index) && index >= 0 && index < thumbnails.length))) {
     delete dataset.images;
+    return;
+  }
+  const { metadata } = images;
+  if (metadata !== undefined && (!Array.isArray(metadata) || metadata.length !== thumbnails.length ||
+    !metadata.every((item) => item === null || (item &&
+      Number.isSafeInteger(item.width) && item.width > 0 &&
+      Number.isSafeInteger(item.height) && item.height > 0 &&
+      (item.fingerprint === undefined || (typeof item.fingerprint === "string" &&
+        item.fingerprint.length === IMAGE_FINGERPRINT_SIZE ** 2 * 4 && /^[A-Za-z0-9+/]+$/.test(item.fingerprint))))))) {
+    delete images.metadata;
   }
 }
 
