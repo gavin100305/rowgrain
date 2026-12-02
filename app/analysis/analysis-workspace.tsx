@@ -288,7 +288,7 @@ function DatasetAnalysis({ session }: { session: DatasetSession }) {
         ))}
       </div>
       {tabs.map((label, index) => (
-        <section key={label} className={label === "Agent Prompt" ? "analysis-panel" : "analysis-panel analysis-card-panel"} role="tabpanel" id={`analysis-panel-${index}`} aria-labelledby={`analysis-tab-${index}`} hidden={tab !== index} tabIndex={0}>
+        <section key={label} className="analysis-panel analysis-card-panel" role="tabpanel" id={`analysis-panel-${index}`} aria-labelledby={`analysis-tab-${index}`} hidden={tab !== index} tabIndex={0}>
           {label === "Agent Prompt" && openedPrompt && <AgentPrompt dataset={dataset} />}
           {tab === index && [
             <DataQuality key="quality" dataset={dataset} openDataset={() => selectTab(1)} />,

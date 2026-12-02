@@ -1,17 +1,24 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Check, ChevronDown, Clipboard, Code2, FileText, RefreshCw } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import Markdown from "react-markdown";
 import type { CsvPreview } from "../csv/preview";
 import { buildAgentContext } from "./agent-context";
 
+const manualCopy = "Select and copy the Markdown below.";
 const generationError = "The prompt couldn’t be generated. Try again.";
 
 export function AgentPrompt({ dataset }: { dataset: CsvPreview }) {
   const context = useMemo(() => buildAgentContext(dataset), [dataset]);
-  const [prompt, setPrompt] = useState("");
+  const [draft, setDraft] = useState<{ opening: string; analysis: string } | null>(null);
+  const [view, setView] = useState<"preview" | "source">("preview");
+  const [showEvidence, setShowEvidence] = useState(false);
+  const source = useRef<HTMLTextAreaElement>(null);
+  const prompt = draft ? [draft.opening, "## Measured reference\n\n" + context.evidence, draft.analysis].join("\n\n") : "";
   const [generation, setGeneration] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [status, setStatus] = useState("Generating your dataset prompt…");
+  const [status, setStatus] = useState("");
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -31,8 +38,7 @@ export function AgentPrompt({ dataset }: { dataset: CsvPreview }) {
           setStatus("");
           return;
         }
-        setPrompt([result.opening, "## Measured reference\n\n" + context.evidence, result.analysis].join("\n\n"));
-        setStatus("Your prompt is ready to copy.");
+        setDraft({ opening: result.opening, analysis: result.analysis });
       } catch {
         if (controller.signal.aborted) return;
         setError(generationError);
@@ -48,7 +54,7 @@ export function AgentPrompt({ dataset }: { dataset: CsvPreview }) {
   function regenerate() {
     setError("");
     setLoading(true);
-    setStatus("Generating your dataset prompt…");
+    setStatus("");
     setGeneration((value) => value + 1);
   }
 
@@ -57,25 +63,93 @@ export function AgentPrompt({ dataset }: { dataset: CsvPreview }) {
       await navigator.clipboard.writeText(prompt);
       setStatus("Prompt copied.");
     } catch {
-      setStatus("Select and copy the prompt from the text box.");
+      setView("source");
+      setStatus(manualCopy);
     }
   }
 
+  useEffect(() => {
+    if (view === "source" && status === manualCopy) {
+      source.current?.focus();
+      source.current?.select();
+    }
+  }, [status, view]);
+
+  const copied = status === "Prompt copied.";
   return (
-    <>
-      <h2>Share the analysis with your agent</h2>
-      <p>Copy a dataset-specific handoff with measured findings, caveats, and a plan for the next analysis.</p>
-      <div className="analysis-controls" aria-busy={loading}>
-        {prompt && <button type="button" className="primary-upload" disabled={loading} onClick={copy}>Copy agent prompt</button>}
-        {!loading && (prompt || error) && (
-          <button type="button" className={prompt ? "analysis-text-action" : "primary-upload"} onClick={regenerate}>
-            {error ? "Try again" : "Regenerate prompt"}
-          </button>
-        )}
+    <div className="agent-handoff">
+      <header className="agent-handoff-header">
+        <div>
+          <h2>Agent handoff</h2>
+          <p>Share the findings, evidence, and next steps from this dataset.</p>
+        </div>
+        <div className="agent-handoff-actions" aria-busy={loading}>
+          {draft && (
+            <button type="button" className="primary-upload" onClick={copy}>
+              {copied ? <Check size={17} aria-hidden="true" /> : <Clipboard size={17} aria-hidden="true" />}
+              {copied ? "Prompt copied" : "Copy prompt"}
+            </button>
+          )}
+          {(draft || error) && (
+            <button type="button" className="agent-regenerate" onClick={regenerate} disabled={loading}>
+              <RefreshCw size={16} aria-hidden="true" />{loading ? "Refreshing…" : error ? "Try again" : "Regenerate"}
+            </button>
+          )}
+        </div>
+      </header>
+
+      <div className="agent-handoff-layout">
+        <section className="agent-document" aria-labelledby="agent-document-title" aria-busy={loading}>
+          <div className="agent-document-bar">
+            <h3 id="agent-document-title"><FileText size={17} aria-hidden="true" /> Prompt</h3>
+            {draft && (
+              <div className="agent-view-switch" role="group" aria-label="Prompt format">
+                <button type="button" aria-pressed={view === "preview"} onClick={() => setView("preview")}>Preview</button>
+                <button type="button" aria-pressed={view === "source"} onClick={() => setView("source")}><Code2 size={15} aria-hidden="true" /> Markdown</button>
+              </div>
+            )}
+          </div>
+          {status !== manualCopy && <span className="sr-only" role="status">{status}</span>}
+          {status === manualCopy && <p className="agent-document-message" role="status">{manualCopy}</p>}
+          {error && <p className="agent-document-message upload-error" role="alert">{error}</p>}
+          {draft ? view === "source" ? (
+            <textarea ref={source} className="agent-prompt-source" aria-label="Agent prompt Markdown" readOnly value={prompt} />
+          ) : (
+            <div className="agent-document-body">
+              <PromptMarkdown>{draft.opening}</PromptMarkdown>
+              <details className="agent-evidence" open={showEvidence} onToggle={(event) => setShowEvidence(event.currentTarget.open)}>
+                <summary>Measured reference <ChevronDown size={17} aria-hidden="true" /></summary>
+                {showEvidence && <div className="agent-evidence-body"><PromptMarkdown>{context.evidence}</PromptMarkdown></div>}
+              </details>
+              <PromptMarkdown>{draft.analysis}</PromptMarkdown>
+            </div>
+          ) : loading ? (
+            <div className="agent-document-loading" role="status">
+              <span className="brand-pixels" aria-hidden="true" />
+              <p>Preparing your prompt…</p>
+            </div>
+          ) : null}
+        </section>
+
+        <aside className="agent-context" aria-labelledby="agent-context-title">
+          <h3 id="agent-context-title">Dataset context</h3>
+          <dl>
+            <div><dt>Rows</dt><dd>{dataset.rowCount.toLocaleString()}</dd></div>
+            <div><dt>Columns</dt><dd>{dataset.columnCount.toLocaleString()}</dd></div>
+            <div><dt>Rows in preview</dt><dd>{dataset.rows.length.toLocaleString()}</dd></div>
+          </dl>
+          <p>The copied prompt includes the full column profiles and separates full-file findings from row-preview observations.</p>
+        </aside>
       </div>
-      <p role="status">{status}</p>
-      {error && <p role="alert" className="upload-error">{error}</p>}
-      {prompt && <textarea className="analysis-prompt" aria-label="Agent prompt" readOnly value={prompt} onFocus={(event) => event.currentTarget.select()} />}
-    </>
+    </div>
   );
+}
+
+function PromptMarkdown({ children }: { children: string }) {
+  return <Markdown skipHtml disallowedElements={["a", "img"]} unwrapDisallowed components={{
+    h1: ({ children }) => <h4>{children}</h4>,
+    h2: ({ children }) => <h5>{children}</h5>,
+    h3: ({ children }) => <h6>{children}</h6>,
+    h4: ({ children }) => <h6>{children}</h6>,
+  }}>{children}</Markdown>;
 }
