@@ -262,6 +262,10 @@
   .format-strip { display: flex; flex-wrap: wrap; justify-content: center; gap: .45rem; margin-top: 1rem; color: var(--muted-foreground); font-size: .75rem; }
   .format-strip span { border: 1px solid var(--border); padding: .16rem .44rem; }
   .import-note { margin-top: .65rem; color: var(--muted-foreground); font-size: .8rem; text-wrap: balance; }
+  .import-requirements { max-width: 56ch; margin-inline: auto; }
+  .import-requirements summary { width: fit-content; margin-inline: auto; padding: .2rem .35rem; cursor: pointer; }
+  .import-requirements ul { margin: .45rem 0 0; padding-inline-start: 1.15rem; list-style: disc; text-align: start; text-wrap: pretty; }
+  .import-requirements li + li { margin-top: .3rem; }
   .dataset-preview h2 { max-width: min(40rem, 65vw); }
   .profile-area { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; padding: 1rem 1.25rem; border-top: 1px solid var(--border); }
   .profile-area details, .prompt-fallback { width: 100%; }

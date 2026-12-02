@@ -13,7 +13,10 @@
 
 </div>
 
-![Rowgrain landing page](docs/rowgrain-landing.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/rowgrain-landing-dark.png">
+  <img alt="Rowgrain landing page" src="docs/rowgrain-landing.png">
+</picture>
 
 ## Overview
 

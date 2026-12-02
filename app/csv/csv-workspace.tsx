@@ -127,7 +127,7 @@ export function CsvWorkspace() {
             <p>Your file stays in this browser.</p>
           </div>
           <FileUpload onChange={importFile} dragging={dragging} loading={loading} progress={progress} ready={ready} />
-          <p className="format-strip"><span>CSV</span><span>XLSX</span><span>ZIP</span><span>ZIP up to 100 MiB</span></p>
+          <p className="format-strip"><span>CSV / XLSX · 50 MiB</span><span>ZIP · 100 MiB</span></p>
           {error && <p className="upload-error" role="alert">{error}</p>}
         </div>
         {session && (
@@ -135,9 +135,14 @@ export function CsvWorkspace() {
             <Link className="analysis-text-action" href="/analysis">Resume {session.dataset.name}</Link>
           </p>
         )}
-        <p className="import-note">CSV and XLSX uploads can be up to 50 MiB. A ZIP can contain one CSV up to 512 MiB extracted or one XLSX up to 50 MiB. Excel uses the first sheet. Use the first row for headers.</p>
-        <p className="import-note">For ZIP image previews, add an <code>image_path</code> column with paths relative to the table, such as <code>images/photo.webp</code>. Use PNG, JPEG, or WebP files up to 8 MiB each.</p>
-        <p className="import-note">You can also open a ZIP with paired MNIST IDX image and label files.</p>
+        <details className="import-note import-requirements">
+          <summary>File requirements</summary>
+          <ul>
+            <li>Use the first row for headers. Excel reads the first sheet.</li>
+            <li>A ZIP can contain one CSV (up to 512 MiB extracted), one XLSX (up to 50 MiB extracted), or paired MNIST IDX files.</li>
+            <li>For ZIP image previews, add an <code>image_path</code> column with paths relative to the table. PNG, JPEG, and WebP images can be up to 8 MiB each.</li>
+          </ul>
+        </details>
       </div>
     </section>
   );
