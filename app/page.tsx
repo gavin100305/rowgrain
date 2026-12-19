@@ -8,13 +8,18 @@ import { ThemeSwitch } from "./theme-switch";
 
 export default function Home() {
   return (
-    <div className="relative isolate min-h-svh overflow-clip">
+    <div className="landing relative isolate min-h-svh overflow-clip">
       <a className="skip-link" href="#main">Skip to content</a>
       <div className="page-pixels" aria-hidden="true" />
       <PixelBand />
       <LandingMotion />
       <header className="site-header page-wrap">
-        <Link href="/" className="wordmark"><span className="brand-pixels" aria-hidden="true" />Rowgrain</Link>
+        <Link href="/" className="wordmark">
+          <span className="brand-pixels" aria-hidden="true">
+            <i /><i /><i /><i /><i /><i />
+          </span>
+          <span>Rowgrain</span>
+        </Link>
         <ThemeSwitch />
       </header>
       <main id="main" className="page-wrap">

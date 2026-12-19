@@ -398,27 +398,56 @@
     .page-wrap { width: calc(100% - 2rem); }
     .feature-layout .profile-feature { grid-row: auto; }
   }
-  @media (prefers-reduced-motion: reduce) {
-    .hero p { animation: hero-copy-fade 280ms ease-out 240ms backwards; }
+  .skip-opening { display: none; }
+  @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+    .landing:not([data-opening], :has(:target)) {
+      animation: wait-for-header 1ms 1400ms backwards;
+    }
+    .landing[data-opening="playing"] {
+      .skip-opening {
+        display: block;
+        position: fixed;
+        right: 1rem;
+        bottom: 1rem;
+        padding: .8rem;
+        font-size: .85rem;
+        cursor: pointer;
+        z-index: 2;
+        animation: hide-skip 1ms 1450ms forwards;
+      }
+      .site-header { animation: header-rule 350ms 1420ms backwards; }
+      .wordmark {
+        position: relative;
+        z-index: 1;
+        pointer-events: none;
+        animation: dock-wordmark 1640ms both;
+      }
+      .wordmark .brand-pixels {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        grid-template-rows: repeat(3, 1fr);
+        clip-path: none;
+        background: none;
+        animation: open-mark 510ms cubic-bezier(.65,0,.2,1) 330ms backwards;
+      }
+      .wordmark i {
+        background: var(--primary);
+        animation: fit-tile 310ms cubic-bezier(.18,.8,.24,1) backwards;
+      }
+      .wordmark i:nth-child(2) { animation-delay: 95ms; }
+      .wordmark i:nth-child(3) { animation-delay: 190ms; }
+      .wordmark i:nth-child(4) { animation-delay: 70ms; }
+      .wordmark i:nth-child(5) { animation-delay: 160ms; }
+      .wordmark i:nth-child(6) { grid-area: 3 / 1; animation-delay: 240ms; }
+      .wordmark span + span { animation: print-name 480ms cubic-bezier(.45,0,.2,1) 410ms backwards; }
+      .site-header [role="group"] { animation: landing-content-enter 380ms 1590ms backwards; }
+      .hero h1 span { animation: hero-line-enter 530ms cubic-bezier(.2,.7,.2,1) 1630ms backwards; }
+      .hero h1 span + span { animation-delay: 1750ms; }
+      .hero p { animation: landing-content-enter 400ms 1910ms backwards; }
+      :is(.workspace, .features, .closing, .site-footer) { animation: landing-content-enter 460ms 2030ms backwards; }
+    }
   }
   @media (prefers-reduced-motion: no-preference) {
-    .pixel-band {
-      animation: pixel-band-enter 1650ms cubic-bezier(.38, .12, .36, 1) backwards;
-    }
-    .hero h1 span {
-      animation: hero-line-enter 1000ms cubic-bezier(.33, .15, .3, 1) 420ms backwards;
-    }
-    .hero h1 span + span { animation-delay: 680ms; }
-    .hero p {
-      animation: landing-content-enter 650ms cubic-bezier(.33, .15, .3, 1) 1680ms backwards;
-    }
-    .workspace:not(:target) .import-card {
-      animation: upload-card-enter 1220ms cubic-bezier(.33, .15, .3, 1) 1950ms backwards;
-    }
-    .import-card:focus-within, .import-card[data-dragging="true"] {
-      opacity: 1 !important;
-      translate: none !important;
-    }
     .profile-feature[data-entered] .distribution-chart { animation: distribution-enter 780ms cubic-bezier(.16, 1, .3, 1) both; }
     .distribution-legend button { transition: background-color 190ms ease-out, border-color 190ms ease-out; }
     .example-table tbody tr { transition: transform 340ms cubic-bezier(.18, .85, .3, 1), background-color 220ms ease-out, box-shadow 280ms ease-out; }
@@ -441,30 +470,29 @@
 
 ::selection { background: var(--primary); color: var(--primary-foreground); }
 :root { scrollbar-color: var(--muted-foreground) var(--background); }
-@keyframes pixel-band-enter {
-  from, to {
-    mask-image: linear-gradient(#000 46%, transparent 60%);
-    mask-size: 100% 240%;
-    mask-repeat: no-repeat;
+@keyframes wait-for-header { from { visibility: hidden; } }
+@keyframes hide-skip { to { visibility: hidden; } }
+@keyframes header-rule { from { border-color: transparent; } }
+@keyframes dock-wordmark {
+  0%, 59% {
+    transform: translate(var(--start-x), var(--start-y)) scale(var(--start-scale));
+    animation-timing-function: cubic-bezier(.72,0,.16,1);
   }
-  from { mask-position: 0 100%; filter: saturate(1.35); }
-  to { mask-position: 0 0; filter: saturate(1); }
+  to { transform: none; }
 }
+@keyframes open-mark { from { translate: var(--mark-offset) 0; } }
+@keyframes fit-tile {
+  from { opacity: 0; transform: translateY(-130%) scale(.3); }
+  68% { opacity: 1; transform: scale(.82); }
+  to { transform: scale(1.01); }
+}
+@keyframes print-name { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
 @keyframes hero-line-enter {
   from { clip-path: inset(-.15em 0 calc(100% + .15em)); opacity: 0; translate: 0 -.24em; }
   to { clip-path: inset(-.15em 0); opacity: 1; translate: none; }
 }
-@keyframes hero-copy-fade {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
 @keyframes landing-content-enter {
-  from { opacity: 0; translate: 0 .65rem; }
-  to { opacity: 1; translate: none; }
-}
-@keyframes upload-card-enter {
-  from { opacity: 0; translate: 0 .9rem; }
-  to { opacity: 1; translate: none; }
+  from { visibility: hidden; opacity: 0; translate: 0 .65rem; }
 }
 @keyframes settle { from { transform: translateY(1.1rem); } to { transform: translateY(0); } }
 @keyframes closing-reveal {

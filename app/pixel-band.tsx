@@ -29,6 +29,11 @@ export function PixelBand({ showWave = true }: { showWave?: boolean }) {
 
     const uploadCard = document.querySelector("#dataset .import-card");
     const hero = document.querySelector(".hero");
+    const landing = canvas?.closest<HTMLElement>(".landing");
+    const header = landing?.querySelector(".site-header");
+    let openingStart: number | undefined;
+    let originX = 0;
+    let originY = 0;
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     let width = 0;
     let pitch = 15;
@@ -168,10 +173,24 @@ export function PixelBand({ showWave = true }: { showWave?: boolean }) {
     function draw(time: number) {
       if (!context) return;
       context.clearRect(0, 0, width, height);
+      // Grow the existing field from the corner where the six logo tiles land.
+      const opening = landing?.dataset.opening;
+      if (landing && !opening && !motion.matches) return;
+      const building = opening === "playing" && !motion.matches;
+      if (building) openingStart ??= time;
+      const elapsed = time - (openingStart ?? 0);
+      if (building && elapsed < 1.32) return;
       const inks = palette[dark ? "dark" : "light"];
       for (let y = 0, row = 0; y < height; y += pitch, row++) {
         for (let x = 0, column = 0; x < width; x += pitch, column++) {
-          const u = (x + pitch / 2) / width;
+          let reveal = 1;
+          if (building) {
+            const radius = Math.hypot((x - originX) / width, (y - originY) / height);
+            const jitter = ((row * 37 ^ column * 73) % 41) / 41;
+            reveal = Math.min(1, (elapsed - 1.32 - radius * .68 - jitter * .12) / .22);
+            if (reveal <= 0) continue;
+          }
+          const u = Math.min(1, (x + pitch / 2) / width);
           const v = (y + pitch / 2) / bandHeight;
           const bottom = 0.29 + 0.71 * Math.sin(Math.PI * u) ** 1.35;
           const edge = Math.max(0, Math.min(1, (bottom - v) / 0.14));
@@ -182,7 +201,7 @@ export function PixelBand({ showWave = true }: { showWave?: boolean }) {
 
             const cycle = (time / (5 + (seed % 8)) + (seed % 127) / 127) % 1;
             const twinkle = scattered ? Math.max(0, 1 - Math.abs(cycle - 0.5) * 15) ** 2 : 0;
-            const alpha = .022 + twinkle * .11;
+            const alpha = reveal * (.022 + twinkle * .11);
             context.fillStyle = `rgba(${inks[seed % inks.length]}, ${alpha})`;
             context.fillRect(x, y, pitch - 3, pitch - 3);
             continue;
@@ -192,7 +211,7 @@ export function PixelBand({ showWave = true }: { showWave?: boolean }) {
           const front = (1 + Math.sin(phase)) / 2;
           const shimmer = (1 + Math.sin(time * 0.75 + row * 3.71 + column * 5.37)) / 2;
           const step = Math.round(Math.min(1, front * 0.7 + shimmer * 0.3) * 5) / 5;
-          const alpha = edge ** 1.4 * (0.09 + step * (dark ? .5 : .39));
+          const alpha = edge ** 1.4 * reveal * (0.09 + step * (dark ? .5 : .39) + (1 - reveal) * 1.3);
           context.fillStyle = `rgba(${inks[front > 0.7 ? 0 : front > 0.35 ? 1 : 2]}, ${alpha})`;
           context.fillRect(x, y, pitch - 3, pitch - 3);
         }
@@ -270,6 +289,11 @@ export function PixelBand({ showWave = true }: { showWave?: boolean }) {
       pitch = width < 640 ? 11 : 15;
       const scale = Math.min(devicePixelRatio, 2);
       if (canvas && context && bounds) {
+        const bar = header?.getBoundingClientRect();
+        if (bar) {
+          originX = bar.left - bounds.left + 11;
+          originY = bar.top - bounds.top + bar.height / 2;
+        }
         const upload = uploadCard?.getBoundingClientRect();
         bandHeight = upload ? upload.top - bounds.top + upload.height * 0.72 : Math.min(window.innerHeight * 0.55, 480);
         height = Math.ceil(bandHeight + 72);
